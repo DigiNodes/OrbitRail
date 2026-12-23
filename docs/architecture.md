@@ -122,3 +122,20 @@ Check the actual versions, peer dependencies, and public APIs from the pinned up
 ## 8. Go/no-go
 
 **GO** only when F1–F4 are proven on Testnet with automated regression tests. Otherwise, keep the work as a research prototype and choose a narrower integration that the upstream interfaces actually support.
+
+
+## 9. Initial source audit update (2026-12-23)
+
+The first upstream source audit found a promising public Smart Account Kit API: `SmartAccountKit.signAuthEntry(entry, options)` accepts a Soroban authorization-entry XDR object or base64 string and returns the signed entry. The kit also exposes a direct token-transfer helper whose source comments state that token-scoped context rules and policies such as spending limits apply to transfers.
+
+This makes an MPP adapter plausible, but does not prove that an MPP-simulated auth entry will carry the exact smart-account authorizer and context-rule metadata required by the connected kit. The kit's own transfer helper submits through its own transaction lifecycle, while MPP must retain its own credential and settlement lifecycle.
+
+The current MPP client is coupled to a classic `Keypair` for both payer address derivation and auth-entry signing. The sponsored server path separately performs strict expiry, structure, and exact-transfer checks, then verifies classic Ed25519 signatures before an enforce-mode Soroban simulation. Contract-account support must introduce an explicit branch for Soroban-enforced `__check_auth`; it must not skip the rest of validation.
+
+Source revisions inspected:
+- `stellar/stellar-mpp-sdk`: `59a6c8d9d0e46db58bc2e3cdbbd2332fbf3756b1`
+- `stellar/smart-account-kit`: `378d53d309494d26ae47520f7768430f6a7bf499`
+
+Detailed notes are maintained in the private lab: [upstream compatibility research](https://github.com/DigiNodes/OrbitRail-Lab/blob/main/research/upstream-compatibility-2026-12-23.md).
+
+**Updated assessment:** proceed to a Testnet auth-entry compatibility harness. Do not yet create a generalized signer abstraction or patch upstream.
