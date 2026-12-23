@@ -1,0 +1,124 @@
+# OrbitRail Payments — Architecture and feasibility plan
+
+**Status:** feasibility spike; not yet a supported integration  
+**Network:** Stellar Testnet only  
+**Scope:** one-time Stellar MPP `charge` intent using a Stellar smart-account contract address as payer
+
+## 1. Objective
+
+Extend the current Stellar MPP charge flow so the payer can be a Soroban smart account (C-address) whose `__check_auth` implementation evaluates authorization policies such as a spending limit.
+
+The MVP is not a new wallet, payment protocol, or generic agent framework. It is a narrowly scoped smart-account authorization adapter around the existing MPP charge flow.
+
+## 2. Verified upstream constraints
+
+The upstream `stellar/stellar-mpp-sdk` currently documents the charge client as taking a `Keypair` or secret key. Its client implementation prepares a SEP-41 transfer and signs the resulting authorization entries with the classic account path.
+
+The upstream server's `verifyAuthEntrySignature` explicitly accepts address credentials for Stellar accounts and rejects contract-account authorizers because custom `__check_auth` authorization cannot be verified by the current Ed25519-only verifier.
+
+The server also contains important settlement checks that OrbitRail must not bypass: transaction/operation validation, expected transfer binding, auth-expiry validation, replay/deduplication handling, simulation in enforce mode, and transfer-event validation.
+
+Source references:
+- https://github.com/stellar/stellar-mpp-sdk/blob/main/sdk/src/charge/client/Charge.ts
+- https://github.com/stellar/stellar-mpp-sdk/blob/main/sdk/src/charge/server/Charge.ts
+- https://github.com/stellar/stellar-mpp-sdk/blob/main/sdk/src/shared/verify-auth.ts
+- https://github.com/stellar/smart-account-kit
+
+## 3. Proposed high-level flow
+
+1. MPP server issues its normal Stellar charge challenge: token contract, recipient, amount, network, and expiry.
+2. OrbitRail client parses and validates the challenge.
+3. Client builds the exact SEP-41 transfer invocation expected by MPP.
+4. Smart Account Kit prepares/signs the smart-account authorization entry. The smart account's on-chain `__check_auth` evaluates its configured signer and policy contracts.
+5. Client submits the credential through the MPP pull flow.
+6. MPP server validates transaction structure and exact transfer parameters, validates expiry/replay rules, simulates under enforce mode, and settles.
+7. The smart-account policy must reject a transfer that exceeds the configured spending limit; the server must not treat a client-side check as sufficient.
+
+This is a target flow, not yet a proven end-to-end capability.
+
+## 4. Critical feasibility questions
+
+### F1 — Auth-entry construction and signing
+
+Can Smart Account Kit produce a Soroban authorization entry for the SEP-41 transfer with the smart account as the authorizer, using an external signer or passkey flow, without requiring the SDK's normal `execute()` wrapper to change the transaction semantics?
+
+### F2 — Spending policy semantics
+
+Can the configured spending-limit policy evaluate the actual token transfer invocation and reject a payment over the configured budget? Determine whether the policy counts per transaction, rolling period, or another contract-defined window. Do not describe a policy as a daily limit unless the contract implementation proves that behavior.
+
+### F3 — MPP server verification
+
+The current MPP server's off-chain signature verifier rejects contract-account authorizers. Determine the safest minimal change:
+- retain strict signature verification for classic Stellar-account authorizers;
+- for contract-account authorizers, do not pretend to verify a custom signature off-chain;
+- require authoritative Soroban simulation in enforce mode and preserve all structural, expiry, transfer-binding, replay, and settlement checks;
+- reject unsupported credential/authorizer combinations.
+
+A contract-account branch must not become a blanket bypass of authorization validation.
+
+### F4 — Sponsorship and source account
+
+Determine whether the current MPP sponsored pull path can preserve the smart account as the SEP-41 `from` address while a separate classic account supplies the transaction source/fees. Do not conflate transaction source, fee payer, transfer payer, and Soroban authorization authorizer.
+
+### F5 — SDK compatibility
+
+Check the actual versions, peer dependencies, and public APIs from the pinned upstream package versions before implementation. Do not rely on undocumented internals or assume a type-compatible signer abstraction exists.
+
+## 5. Security invariants
+
+- Exactly one intended SEP-41 transfer is authorized for the requested token, payer, recipient, and amount.
+- No unexpected sub-invocations or extra operations are accepted.
+- Auth-entry expiration is checked and must remain valid at settlement.
+- Challenge identity and payment credential are bound; replay/deduplication remains enabled.
+- Contract-account authorization is evaluated by Soroban simulation/on-chain `__check_auth`, not by a fabricated Ed25519 check.
+- Simulation must be in the mode that actually enforces auth/policy. A diagnostic or permissive simulation is not proof of authorization.
+- Transfer event(s) and final transaction result are validated before releasing the protected resource.
+- Policy failure, simulation error, stale auth, malformed XDR, or ambiguous settlement fails closed.
+- No secret seed is stored in the OrbitRail server or committed to the repository.
+
+## 6. Implementation sequence
+
+### Phase 0 — Feasibility spike (first)
+
+- Pin upstream MPP SDK and Smart Account Kit versions/commits.
+- Build a minimal Testnet transfer using a C-address smart account.
+- Demonstrate valid within-budget payment.
+- Demonstrate over-budget rejection at the authorization/policy layer.
+- Determine whether MPP pull mode and server settlement can process the same auth entry.
+- Record exact XDR/auth-entry shape, simulation mode, and limitations.
+
+**Exit criterion:** a reproducible Testnet proof of both successful payment and on-chain policy rejection. If either fails, stop and revise the design before building a generalized adapter.
+
+### Phase 1 — Adapter
+
+- Implement a typed payer/signing interface in an OrbitRail-owned package.
+- Keep challenge parsing, transfer construction, and transaction validation aligned with upstream MPP.
+- Keep classic-account and contract-account verification branches explicit.
+- Add negative tests for every unsupported combination.
+
+### Phase 2 — End-to-end hardening
+
+- Test replay, expiry, duplicate credentials, changed amount/recipient/token, unexpected invocation, extra operation, simulation error, failed settlement, and ambiguous network response.
+- Verify exact token transfer event and final transaction status.
+- Document trust boundaries and Testnet deployment configuration.
+
+### Phase 3 — Demo
+
+- Minimal agent/client requests a paid resource.
+- Smart-account policy allows an in-budget transfer.
+- A second request over budget is rejected.
+- Show transaction and policy outcome with reproducible steps.
+
+## 7. Out of scope for the first release
+
+- Mainnet deployment or production custody.
+- General-purpose wallet product.
+- Arbitrary protocol/plugin marketplace.
+- Cross-chain routing.
+- Claims of universal agent identity.
+- Policy semantics not demonstrated by deployed contract code.
+- Multiple MPP intents or channel payments before charge is proven.
+
+## 8. Go/no-go
+
+**GO** only when F1–F4 are proven on Testnet with automated regression tests. Otherwise, keep the work as a research prototype and choose a narrower integration that the upstream interfaces actually support.
