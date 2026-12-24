@@ -2,68 +2,70 @@
 
 **The rails for the agentic economy.**
 
-OrbitRail is an extensible transaction infrastructure platform for agentic applications. It is designed to connect agent identity, delegated authorization, policy enforcement, payment protocols, settlement, and auditable transaction records without binding the platform to a single payment rail.
+OrbitRail is an extensible transaction infrastructure platform. The first implementation target is **OrbitRail Payments**: a Stellar smart-account payer integration for the Machine Payments Protocol (MPP).
 
-## Current focus: OrbitRail Payments
+## Testnet policy harness
 
-The first implementation target is a Stellar smart-account payer integration for the [Machine Payments Protocol (MPP)](https://mpp.dev).
+This repository contains a focused browser harness for the first prerequisite: creating a disposable Stellar smart account, attaching a token-scoped spending-limit policy, and proving that Soroban authorization allows an in-budget transfer while rejecting an over-limit transfer.
 
-The goal is to let an agent pay an MPP charge using a Stellar contract-account smart account, with authorization and spending constraints enforced by the smart account—not merely checked by an application-side policy.
+### Requirements
 
-### Why this matters
+- Node.js 22.12 or later.
+- A modern browser with WebAuthn/passkey support.
+- A Testnet G-address to receive the test transfers.
+- Internet access to Stellar Testnet RPC, Friendbot, and the published Smart Account Kit Testnet relayer.
 
-The current `@stellar/mpp` charge client is built around a classic Ed25519 `Keypair` payer. Its server-side authorization verifier explicitly supports Stellar-account address credentials and rejects contract-account authorizers. OrbitRail will investigate and implement a narrow, auditable extension point for smart-account auth while preserving MPP's challenge/credential/settlement flow and the SDK's exact-transfer validation.
+### Run locally
 
-### Status
+```bash
+npm install
+npm run dev
+```
 
-<badge>Research and feasibility implementation</badge>
+Open the local Vite URL. Use **Create Testnet wallet with passkey**, then fund it with Friendbot. Enter a Testnet G-address and configure the spending policy. Run the within-limit transfer first, followed by the over-limit test.
 
-- [x] Product name and repository split finalized.
-- [x] Initial architecture and security boundaries documented.
-- [ ] Prove a contract-account payer can complete an MPP charge on Stellar Testnet.
-- [ ] Prove a spending-limit policy rejects an over-budget charge on-chain.
-- [ ] Implement the smallest viable client/server adapter.
-- [ ] Add replay, expiry, exact-transfer, and failure-path tests.
-- [ ] Publish a reproducible Testnet demo.
+### Testnet configuration
 
-No mainnet or production-security claim is made. Testnet validation and independent security review are required before production use.
+The harness uses the upstream Smart Account Kit v0.8.0 deployment set:
+
+- Account WASM: `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`
+- WebAuthn verifier: `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F`
+- XLM SAC: `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+- Spending-limit policy: `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5`
+
+These are upstream-published Testnet deployments, not OrbitRail-owned contracts. The harness uses the Smart Account Kit shared sign-only deployer and public Testnet relayer; it does not contain a deployer secret or user private key.
+
+### What the harness proves
+
+- A passkey-backed smart account can be created/connected using the supported Smart Account Kit API.
+- A `CallContract(XLM SAC)` context rule can be created with the existing Default-rule signers and the published spending-limit policy.
+- A direct XLM SAC transfer can be attempted under that token-scoped rule.
+- An over-limit failure is counted as a passing policy test only if the returned error identifies `SpendingLimitExceeded`.
+
+### What it does not prove
+
+This is **not yet an MPP integration**. The direct transfer uses `kit.transfer()`, which exercises Smart Account Kit's own transfer/sign/submit flow. It does not yet prove that the MPP client can construct and submit the same contract-account authorization entry, or that the MPP server safely accepts and settles it.
+
+The next milestone is to replace the direct transfer builder with the exact MPP charge transaction construction, sign the simulated auth entry through `kit.signAuthEntry`, and test the MPP pull-mode server path. Push mode is out of scope for contract-account payers at this stage.
+
+## Architecture
+
+See [docs/architecture.md](docs/architecture.md) for the protocol boundaries, threat model, and feasibility gates.
 
 ## Platform direction
 
-OrbitRail is the platform name; feature areas can grow independently:
-
-- **Payments** — MPP and other payment/settlement integrations.
+- **Payments** — payment and settlement integrations.
 - **Guard** — authorization policies, limits, and approvals.
 - **Identity** — agent identity, signer association, and delegation.
 - **Connect** — protocol, wallet, and service adapters.
 - **Ledger** — receipts, usage records, and transaction history.
 - **Developer** — SDKs, APIs, and tooling.
 
-These are roadmap areas, not claims that each module exists today.
+These are roadmap areas, not claims that every module exists today.
 
-## Repository map
+## Security
 
-- `docs/` — public architecture, setup, and implementation documentation.
-- `packages/` — reusable OrbitRail packages (to be introduced after the feasibility spike).
-- `examples/` — reproducible integration examples.
-
-Private engineering research, threat models, competitor notes, and decision records are maintained in [OrbitRail-Lab](https://github.com/DigiNodes/OrbitRail-Lab).
-
-## Technical foundations
-
-- [Stellar MPP SDK](https://github.com/stellar/stellar-mpp-sdk)
-- [Stellar Smart Account Kit](https://github.com/stellar/smart-account-kit)
-- [MPP specification](https://mpp.dev)
-
-See [the architecture and feasibility plan](docs/architecture.md) before treating the integration as supported.
-
-## Development principles
-
-1. **Enforce policy at the authorization boundary.** A UI or backend pre-check is not a spending control.
-2. **Fail closed.** Unknown authorizer types, malformed auth entries, unexpected invocations, and unverifiable settlement must be rejected.
-3. **Preserve protocol invariants.** Challenge binding, exact token/recipient/amount, expiry, replay protection, and settlement verification remain mandatory.
-4. **Keep secrets out of the application server.** The payer controls its signing authority; server-side fee sponsorship must not become payer authority.
-5. **Prove before abstracting.** Start with one Stellar MPP charge path; generalize only after a working, tested adapter exists.
+Smart Account Kit explicitly identifies its SDK, demo, relayer proxy, and indexer integration as unaudited integration software. Use disposable Testnet wallets and assets only. Do not use mainnet funds or store assets you cannot afford to lose. Never commit passkey exports, seed phrases, secret keys, or privileged tokens.
 
 ## License
 
