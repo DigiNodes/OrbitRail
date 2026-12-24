@@ -24,6 +24,9 @@ const TESTNET = {
     "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev",
 } as const;
 
+const DEFAULT_TESTNET_RECIPIENT =
+  "GD2NBCZJGYYDKVBHXHM3DR5KPGKTVVZYKOLIMV7R6IMP6QUT6RMEXMLV";
+
 type WalletState = { contractId: string; credentialId: string };
 type LogEntry = { id: number; message: string; kind: "info" | "success" | "error" };
 type TestOutcome = { name: string; status: "PASS" | "FAIL"; detail: string };
@@ -39,7 +42,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [wallet, setWallet] = useState<WalletState | null>(null);
-  const [recipient, setRecipient] = useState("");
+  const [recipient, setRecipient] = useState(DEFAULT_TESTNET_RECIPIENT);
   const [limitXlm, setLimitXlm] = useState("5");
   const [policyRuleId, setPolicyRuleId] = useState<number | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -254,7 +257,7 @@ export default function App() {
     const amount = test === "within" ? 0.5 : configuredLimit + 0.5;
     setBusy(test === "within" ? "Testing allowed transfer…" : "Testing over-limit rejection…");
     try {
-      log(`Submitting ${amount} XLM direct token transfer from ${wallet.contractId}.`);
+      log(`Submitting ${amount} XLM direct token transfer from ${wallet.contractId} to ${recipient.trim()}.`);
       const result = await kit.transfer(TESTNET.nativeTokenContract, recipient.trim(), amount);
       const detail = result.success
         ? `Transaction confirmed: ${result.hash}`
