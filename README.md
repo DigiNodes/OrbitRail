@@ -13,7 +13,7 @@ This repository contains a focused browser harness for the first prerequisite: c
 - Node.js 22.12 or later.
 - A modern browser with WebAuthn/passkey support.
 - A Testnet G-address to receive the test transfers.
-- Internet access to Stellar Testnet RPC, Friendbot, and the published Smart Account Kit Testnet relayer.
+- Internet access to Stellar Testnet RPC, Friendbot, and the Testnet relayer bridge configured through `VITE_RELAYER_URL` (the upstream relayer remains the settlement service).
 
 ### Run locally
 
@@ -33,7 +33,7 @@ The harness uses the upstream Smart Account Kit v0.8.0 deployment set:
 - XLM SAC: `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
 - Spending-limit policy: `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5`
 
-These are upstream-published Testnet deployments, not OrbitRail-owned contracts. The harness uses the Smart Account Kit shared sign-only deployer and public Testnet relayer; it does not contain a deployer secret or user private key.
+The Worker bridge configuration and security limitations are documented in [relayer-proxy/README.md](relayer-proxy/README.md). These are upstream-published Testnet deployments, not OrbitRail-owned contracts. The harness uses the Smart Account Kit shared sign-only deployer and a browser-facing OrbitRail Testnet bridge to the public upstream Testnet relayer; it does not contain a deployer secret or user private key. Set `VITE_RELAYER_URL` in the Vercel project to the deployed Cloudflare Worker URL. If unset, the harness retains the upstream demo URL as a development fallback.
 
 ### What the harness proves
 

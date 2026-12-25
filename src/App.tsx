@@ -65,7 +65,7 @@ export default function App() {
       ed25519VerifierAddress: TESTNET.ed25519VerifierAddress,
       storage: new IndexedDBStorage(),
       rpName: "OrbitRail Testnet Harness",
-      relayerUrl: TESTNET.relayerUrl,
+      relayerUrl: import.meta.env.VITE_RELAYER_URL?.trim() || TESTNET.relayerUrl,
     });
     kitRef.current = kit;
 
