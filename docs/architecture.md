@@ -139,3 +139,19 @@ Source revisions inspected:
 Detailed notes are maintained in the private lab: [upstream compatibility research](https://github.com/DigiNodes/OrbitRail-Lab/blob/main/research/upstream-compatibility-2026-12-23.md).
 
 **Updated assessment:** proceed to a Testnet auth-entry compatibility harness. Do not yet create a generalized signer abstraction or patch upstream.
+
+
+## 10. Upstream contract-payer evidence (2026-12-24)
+
+The upstream [MPP issue #90](https://github.com/stellar/stellar-mpp-sdk/issues/90) documents the same contract-account payer gap and includes Testnet experiments. A follow-up comment reports that, after allowing C-address payer identifiers and handling contract-account authorizers separately from classic Ed25519 authorizers, enforce-mode Soroban simulation accepted valid contract-account pull payments and rejected tampered or wrong-key authorizations before broadcast.
+
+This is useful feasibility evidence, but it is not an upstream release or a merged compatibility guarantee. The issue remains open. The MPP client still couples payer identity to a classic `Keypair`; the tested contract-account credential was assembled manually. Push mode remains out of scope.
+
+Accordingly, OrbitRail's immediate sequence is:
+
+1. Prove Smart Account Kit's own token-scoped spending policy with the new Testnet browser harness.
+2. Build an MPP-compatible C-address payer client path that constructs the same SEP-41 transfer and signs its exact simulated auth entry through `kit.signAuthEntry`.
+3. Evaluate a narrowly scoped, opt-in pull-mode server change, preserving all transaction structure, expiry, replay, exact-transfer, enforce-mode simulation, and settlement checks.
+4. Decide whether to contribute the server/client support upstream or maintain an adapter only after reviewing issue #90's implementation direction.
+
+The browser harness does not itself prove MPP interoperability. It exercises the direct Smart Account Kit transfer path and marks an over-limit test as successful only when the failure identifies `SpendingLimitExceeded`.
