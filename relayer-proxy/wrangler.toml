@@ -1,0 +1,13 @@
+name = "orbitrail-testnet-relayer-bridge"
+main = "src/index.ts"
+compatibility_date = "2026-12-25"
+
+[vars]
+# Only this deployed OrbitRail Vercel origin may call the browser-facing bridge.
+ALLOWED_ORIGIN = "https://orbitrail-nine.vercel.app"
+
+# The public Smart Account Kit Testnet relayer. No API key is stored in OrbitRail.
+UPSTREAM_URL = "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev/"
+# The upstream relayer currently allowlists this origin; the bridge forwards
+# requests server-to-server with this Origin after validating OrbitRail's origin.
+UPSTREAM_ALLOWED_ORIGIN = "https://smart-account-kit.pages.dev"
