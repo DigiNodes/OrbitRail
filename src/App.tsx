@@ -215,7 +215,7 @@ export default function App() {
 
       const tx = await kit.rules.add(
         createCallContractContext(TESTNET.nativeTokenContract),
-        "OrbitRail XLM daily spending limit",
+        "OrbitRail XLM limit",
         defaultRule.signers,
         policies
       );
