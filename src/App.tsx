@@ -337,13 +337,13 @@ export default function App() {
 
       log("Simulating the over-limit XLM transfer to obtain its Soroban authorization entry.");
       const initial = await kit.rpc.simulateTransaction(unsigned);
-      if (!("result" in initial)) {
+      if ("error" in initial) {
         const events = rpc.inspectDiagnosticEvents(initial);
         throw new Error(
           `Initial simulation failed: ${initial.error}. Diagnostics: ${JSON.stringify(events)}`
         );
       }
-      const entries = initial.result.auth ?? [];
+      const entries = initial.result?.auth ?? [];
       if (entries.length === 0) {
         throw new Error("Initial simulation returned no authorization entries; cannot run signed diagnostic simulation.");
       }
@@ -368,10 +368,10 @@ export default function App() {
       const hasSpendingLimitCode =
         /3221|SpendingLimitExceeded/i.test(diagnosticText);
 
-      if (!("result" in result) && hasSpendingLimitCode) {
+      if ("error" in result && hasSpendingLimitCode) {
         log("Diagnostic confirmation: SpendingLimitExceeded (#3221) was emitted by the signed simulation.", "success");
         log(`Raw policy diagnostics: ${diagnosticText}`, "success");
-      } else if (!("result" in result)) {
+      } else if ("error" in result) {
         log(`Signed simulation rejected with ${result.error}, but no SpendingLimitExceeded (#3221) was found in returned events. Diagnostics: ${diagnosticText || "none returned"}`, "error");
       } else {
         log("Signed simulation succeeded; the configured spending policy did not reject this over-limit transfer.", "error");
