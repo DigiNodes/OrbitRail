@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Account,
+  Address,
+  nativeToScVal,
+  Operation,
+  rpc,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
+import {
   createCallContractContext,
   createSpendingLimitParams,
   IndexedDBStorage,
@@ -296,6 +305,84 @@ export default function App() {
     }
   }
 
+  async function diagnoseOverLimit() {
+    const kit = kitRef.current;
+    if (!kit || !wallet || policyRuleId === null) return;
+    const amount = Number(limitXlm) + 0.5;
+    setBusy("Inspecting signed authorization diagnostics…");
+    try {
+      const source = new Account(
+        "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "0"
+      );
+      const token = Address.fromString(TESTNET.nativeTokenContract).toScAddress();
+      const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
+        new xdr.InvokeContractArgs({
+          contractAddress: token,
+          functionName: "transfer",
+          args: [
+            xdr.ScVal.scvAddress(Address.fromString(wallet.contractId).toScAddress()),
+            xdr.ScVal.scvAddress(Address.fromString(recipient.trim()).toScAddress()),
+            nativeToScVal(BigInt(Math.round(amount * STROOPS_PER_XLM)), { type: "i128" }),
+          ],
+        })
+      );
+      const unsigned = new TransactionBuilder(source, {
+        fee: "100",
+        networkPassphrase: TESTNET.networkPassphrase,
+      })
+        .addOperation(Operation.invokeHostFunction({ func, auth: [] }))
+        .setTimeout(60)
+        .build();
+
+      log("Simulating the over-limit XLM transfer to obtain its Soroban authorization entry.");
+      const initial = await kit.rpc.simulateTransaction(unsigned);
+      if ("error" in initial && initial.error) {
+        const events = rpc.inspectDiagnosticEvents(initial);
+        throw new Error(
+          `Initial simulation failed: ${initial.error}. Diagnostics: ${JSON.stringify(events)}`
+        );
+      }
+      const entries = initial.result?.auth ?? [];
+      if (entries.length === 0) {
+        throw new Error("Initial simulation returned no authorization entries; cannot run signed diagnostic simulation.");
+      }
+
+      const signedEntries = await Promise.all(
+        entries.map((entry) =>
+          kit.signAuthEntry(entry, { contextRuleIds: [policyRuleId] })
+        )
+      );
+      const signed = new TransactionBuilder(source, {
+        fee: "100",
+        networkPassphrase: TESTNET.networkPassphrase,
+      })
+        .addOperation(Operation.invokeHostFunction({ func, auth: signedEntries }))
+        .setTimeout(60)
+        .build();
+
+      log("Re-simulating with the real passkey-signed authorization entry to expose policy diagnostic events.");
+      const result = await kit.rpc.simulateTransaction(signed);
+      const diagnostics = rpc.inspectDiagnosticEvents(result);
+      const diagnosticText = JSON.stringify(diagnostics);
+      const hasSpendingLimitCode =
+        /3221|SpendingLimitExceeded/i.test(diagnosticText);
+
+      if ("error" in result && result.error && hasSpendingLimitCode) {
+        log("Diagnostic confirmation: SpendingLimitExceeded (#3221) was emitted by the signed simulation.", "success");
+        log(`Raw policy diagnostics: ${diagnosticText}`, "success");
+      } else if ("error" in result && result.error) {
+        log(`Signed simulation rejected with ${result.error}, but no SpendingLimitExceeded (#3221) was found in returned events. Diagnostics: ${diagnosticText || "none returned"}`, "error");
+      } else {
+        log("Signed simulation succeeded; the configured spending policy did not reject this over-limit transfer.", "error");
+      }
+    } catch (error) {
+      log(`Over-limit diagnostic failed: ${errorMessage(error)}`, "error");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function disconnectWallet() {
     const kit = kitRef.current;
     if (!kit) return;
@@ -393,6 +480,7 @@ export default function App() {
             <strong>{(Number(limitXlm) + 0.5).toFixed(2)} XLM</strong>
             <p>Exceeds the configured period limit even before accounting for prior test transfers.</p>
             <button className="danger" disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("over")}>Run over-limit test</button>
+            <button className="quiet" disabled={disabled || !wallet || !policyRuleId} onClick={diagnoseOverLimit}>Inspect over-limit diagnostics</button>
           </div>
         </div>
         <p className="footnote">
