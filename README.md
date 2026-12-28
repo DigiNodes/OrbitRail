@@ -26,7 +26,7 @@ Open the local Vite URL. Use **Create Testnet wallet with passkey**, then fund i
 
 ### Testnet configuration
 
-The harness uses the upstream Smart Account Kit v0.8.0 deployment set:
+The application currently pins `smart-account-kit` `0.11.1`. The following are upstream-published Smart Account Kit Testnet deployment addresses used by the harness:
 
 - Account WASM: `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`
 - WebAuthn verifier: `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F`
@@ -34,6 +34,14 @@ The harness uses the upstream Smart Account Kit v0.8.0 deployment set:
 - Spending-limit policy: `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5`
 
 The Worker bridge configuration and security limitations are documented in [relayer-proxy/README.md](relayer-proxy/README.md). These are upstream-published Testnet deployments, not OrbitRail-owned contracts. The harness uses the Smart Account Kit shared sign-only deployer and a browser-facing OrbitRail Testnet bridge to the public upstream Testnet relayer; it does not contain a deployer secret or user private key. Set `VITE_RELAYER_URL` in the Vercel project to the deployed Cloudflare Worker URL. If unset, the harness retains the upstream demo URL as a development fallback.
+
+
+### Verified Testnet transaction evidence
+
+- Smart-account C-address: `CBOUBTNFNRX3DUXHIRO74KXPD5E7F7MABMGDFGE5RDR5NBWVJ`
+- Policy contract: `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5`
+- Successful within-limit transfer: **0.5 XLM**; transaction hash: `36d9427bbb417ecea223a446ec03b25e1ec80e26bc0cb91c7eff90fbcebc7c14`.
+- The over-limit diagnostic is not yet counted as a policy pass unless the signed Soroban simulation returns the specific `SpendingLimitExceeded` diagnostic (#3221). A generic authorization failure is not sufficient evidence.
 
 ### What the harness proves
 
