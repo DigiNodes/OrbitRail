@@ -55,7 +55,31 @@ The Worker bridge configuration and security limitations are documented in [rela
 
 This is **not yet an MPP integration**. The direct transfer uses `kit.transfer()`, which exercises Smart Account Kit's own transfer/sign/submit flow. It does not yet prove that the MPP client can construct and submit the same contract-account authorization entry, or that the MPP server safely accepts and settles it.
 
-The next milestone is to replace the direct transfer builder with the exact MPP charge transaction construction, sign the simulated auth entry through `kit.signAuthEntry`, and test the MPP pull-mode server path. Push mode is out of scope for contract-account payers at this stage.
+The next milestone is to exercise the experimental MPP client adapter against a server that supports contract-account payers, then prove valid settlement and policy rejection end to end. Push mode is out of scope for contract-account payers at this stage.
+
+## Experimental MPP smart-account client adapter
+
+An initial client-side adapter is available in
+`src/mpp/smart-account-charge-client.ts`. It is intentionally restricted to
+sponsored MPP pull-mode challenges on Stellar Testnet using the native XLM SAC
+covered by the verified policy harness.
+
+The adapter:
+- requires the smart-account C-address as the payer and an explicit token-scoped context-rule ID;
+- accepts only a sponsored `stellar:charge` challenge advertising transaction credentials;
+- builds the SEP-41 transfer with the challenge's exact token, recipient, amount, and expiry;
+- refuses extra operations, unsupported credential types, extra auth entries, non-matching authorizers, and auth trees with sub-invocations;
+- signs only the exact Soroban authorization entry through `kit.signAuthEntry()`;
+- serializes a pull-mode transaction credential with a C-address `did:pkh` source.
+
+**This adapter is not yet an end-to-end MPP integration.** The published
+`@stellar/mpp` 0.7.1 server rejects C-address payer DIDs and its sponsored
+path's offline Ed25519 verifier cannot verify arbitrary contract-account
+`__check_auth` implementations. The server must explicitly support C-address
+payers and rely on authoritative enforce-mode Soroban simulation for those
+contract authorizers while preserving every existing transaction, expiry,
+transfer-binding, replay, and settlement check. Until that server path is
+implemented and tested, do not use this adapter to make payments.
 
 ## Architecture
 
