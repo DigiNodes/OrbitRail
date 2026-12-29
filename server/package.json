@@ -7,7 +7,8 @@
   "scripts": {
     "postinstall": "node scripts/patch-stellar-mpp.mjs",
     "typecheck": "tsc --noEmit",
-    "verify:patch": "node scripts/verify-stellar-mpp-patch.mjs"
+    "verify:patch": "node scripts/verify-stellar-mpp-patch.mjs",
+    "test:challenge": "node --experimental-strip-types --test tests/server-challenge.test.mjs"
   },
   "dependencies": {
     "@stellar/mpp": "0.7.1",
