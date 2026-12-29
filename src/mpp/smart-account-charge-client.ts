@@ -28,7 +28,7 @@ const ZERO_SOURCE =
 
 /** Convert the MPP charge amount (decimal XLM) to the SEP-41 7-decimal base units. */
 export function parseXlmAmountToStroops(value: string): bigint {
-  const match = /^(0|[1-9][0-9]*)(?:\\.([0-9]{1,7}))?$/.exec(value);
+  const match = /^(0|[1-9][0-9]*)(?:\.([0-9]{1,7}))?$/.exec(value);
   if (!match) {
     throw new Error("MPP XLM amount must be a positive decimal with at most 7 fractional digits.");
   }
