@@ -8,6 +8,7 @@ import {
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
+import { createSmartAccountMppxClient } from "./mpp/smart-account-charge-client";
 import {
   createCallContractContext,
   createSpendingLimitParams,
@@ -61,6 +62,7 @@ export default function App() {
   const [busy, setBusy] = useState<string | null>(null);
   const [wallet, setWallet] = useState<WalletState | null>(null);
   const [recipient, setRecipient] = useState(DEFAULT_TESTNET_RECIPIENT);
+  const [mppEndpoint, setMppEndpoint] = useState(import.meta.env.VITE_MPP_RESOURCE_URL?.trim() || "");
   const [limitXlm, setLimitXlm] = useState("5");
   const [policyRuleId, setPolicyRuleId] = useState<number | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -392,6 +394,69 @@ export default function App() {
     }
   }
 
+  async function runMppCharge() {
+    const kit = kitRef.current;
+    if (!kit || !wallet || policyRuleId === null) return;
+    const endpoint = mppEndpoint.trim();
+    if (!endpoint) {
+      log("Enter the deployed MPP resource URL before starting a charge.", "error");
+      return;
+    }
+
+    let parsedEndpoint: URL;
+    try {
+      parsedEndpoint = new URL(endpoint);
+    } catch {
+      log("MPP resource URL is invalid.", "error");
+      return;
+    }
+    if (parsedEndpoint.protocol !== "https:") {
+      log("MPP payment requests must use an HTTPS endpoint.", "error");
+      return;
+    }
+
+    setBusy("Starting sponsored MPP pull-mode charge…");
+    try {
+      log(`Requesting an MPP challenge from ${parsedEndpoint.origin}.`);
+      const client = createSmartAccountMppxClient({
+        kit,
+        payerAddress: wallet.contractId,
+        contextRuleId: policyRuleId,
+        onProgress: (event) => {
+          log(`MPP ${event.type}${event.detail ? `: ${event.detail}` : ""}.`);
+        },
+      });
+      const response = await client.fetch(parsedEndpoint.toString());
+      const body = await response.text();
+      const receipt =
+        response.headers.get("payment-receipt") ??
+        response.headers.get("x-payment-receipt");
+      const detail = `HTTP ${response.status}; receipt: ${receipt ?? "missing"}; body: ${body.slice(0, 240)}`;
+      const passed = response.ok && Boolean(receipt);
+      const outcome: TestOutcome = {
+        name: "Sponsored MPP 0.5 XLM charge",
+        status: passed ? "PASS" : "FAIL",
+        detail,
+      };
+      setOutcomes((current) => [outcome, ...current].slice(0, 10));
+      log(
+        `Sponsored MPP charge: ${outcome.status}. ${detail}`,
+        passed ? "success" : "error",
+      );
+    } catch (error) {
+      const detail = errorMessage(error);
+      const outcome: TestOutcome = {
+        name: "Sponsored MPP 0.5 XLM charge",
+        status: "FAIL",
+        detail,
+      };
+      setOutcomes((current) => [outcome, ...current].slice(0, 10));
+      log(`Sponsored MPP charge failed: ${detail}`, "error");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function disconnectWallet() {
     const kit = kitRef.current;
     if (!kit) return;
@@ -496,6 +561,43 @@ export default function App() {
           A rejection counts as a passing policy test only when the returned
           error identifies <code>SpendingLimitExceeded</code>. Other failures are
           not evidence of policy enforcement.
+        </p>
+      </section>
+
+      <section className="panel">
+        <div className="section-heading">
+          <div><span className="step">04</span><h2>MPP sponsored pull-mode</h2></div>
+          <span className={policyRuleId !== null ? "pill good" : "pill"}>
+            {policyRuleId !== null ? "Client ready" : "Waiting for policy"}
+          </span>
+        </div>
+        <p className="muted">
+          Requests the server's 0.5 XLM challenge, signs the exact XLM SAC
+          authorization entry with the connected passkey, and submits the
+          sponsored pull-mode credential.
+        </p>
+        <label htmlFor="mpp-endpoint">MPP resource endpoint</label>
+        <input
+          id="mpp-endpoint"
+          type="url"
+          spellCheck={false}
+          placeholder="https://your-mpp-server.vercel.app/api/charge"
+          value={mppEndpoint}
+          onChange={(event) => setMppEndpoint(event.target.value)}
+          disabled={disabled}
+        />
+        <div className="actions">
+          <button
+            disabled={disabled || !wallet || policyRuleId === null || !mppEndpoint.trim()}
+            onClick={runMppCharge}
+          >
+            Run sponsored 0.5 XLM MPP charge
+          </button>
+        </div>
+        <p className="footnote">
+          The endpoint must be the separate MPP resource server, not the
+          Cloudflare relayer URL. A passing result requires both HTTP success
+          and a payment receipt.
         </p>
       </section>
 
