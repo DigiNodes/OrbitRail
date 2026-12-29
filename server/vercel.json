@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/charge.ts": {
+      "maxDuration": 60
+    }
+  }
+}
