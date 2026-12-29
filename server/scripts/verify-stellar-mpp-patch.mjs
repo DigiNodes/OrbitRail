@@ -13,7 +13,8 @@ const source = await readFile(
 const required = [
   "allowContractPayers = false",
   "publicKeyFromDID(credential.source, allowContractPayers, network)",
-  'authMode: "enforce"',
+  'Address.fromString(expectedFrom).toScAddress().type === "scAddressTypeContract"',
+  '? "enforce"',
   'addressType === "scAddressTypeContract"',
   'entryAddress.toScAddress().type !== "scAddressTypeContract"',
 ];
