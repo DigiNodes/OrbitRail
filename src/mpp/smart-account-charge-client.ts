@@ -229,7 +229,7 @@ export function createSmartAccountChargeClient({
       return Credential.serialize({
         challenge,
         payload: { type: "transaction" as const, transaction: signedXdr },
-        source: `did:pkh:stellar:${TESTNET.network}:${payerAddress}`,
+        source: `did:pkh:${TESTNET.network}:${payerAddress}`,
       });
     },
   });
