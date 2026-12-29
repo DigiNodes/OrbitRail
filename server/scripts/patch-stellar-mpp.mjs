@@ -18,7 +18,7 @@ function replaceExactlyOnce(input, search, replacement, label) {
 }
 
 source = replaceExactlyOnce(source,
-  "    allowUnsignedPush = false,",
+  "allowUnsignedPush = false,",
   "    allowUnsignedPush = false,\n    allowContractPayers = false,",
   "charge option default");
 
