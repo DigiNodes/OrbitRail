@@ -32,7 +32,7 @@ Create the server with an atomic MPP store and secrets supplied through the serv
       allowContractPayers: false,
     });
 
-The returned Mppx instance can be connected to the HTTP framework's request handler using the normal mppx.charge(...)(request) flow.
+For a protected resource, use createOrbitRailChargeHandler(options). It returns a standard Web Request handler: a 402 response contains the MPP challenge, and a successful payment returns the resource with its receipt. You can mount that handler in a Node HTTP server, Express adapter, or Vercel route.
 
 ## Important limitations
 
