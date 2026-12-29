@@ -62,3 +62,10 @@ test("contract payers cannot use push credentials", () => {
 test("classic account push credential behavior is unchanged", () => {
   assert.doesNotThrow(() => assertPayerCredentialType("account", "signedHash"));
 });
+
+test("muxed and other Stellar address forms are not accepted as payer DIDs", () => {
+  assert.throws(
+    () => parseStellarPayerDid("did:pkh:stellar:testnet:M-not-a-payer", "testnet"),
+    /classic G-address or contract C-address/,
+  );
+});
