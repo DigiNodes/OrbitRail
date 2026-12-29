@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "deploy": "npx wrangler deploy --config relayer-proxy/wrangler.toml"
+    "deploy": "npx wrangler deploy --config relayer-proxy/wrangler.toml",
+    "test:server-guards": "node --experimental-strip-types --test tests/mpp-server-guards.test.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.4.0",
