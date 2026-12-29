@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "deploy": "npx wrangler deploy --config relayer-proxy/wrangler.toml"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.4.0",
