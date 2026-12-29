@@ -1,0 +1,23 @@
+{
+  "name": "@orbitrail/mpp-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.23.4" },
+  "scripts": {
+    "postinstall": "node scripts/patch-stellar-mpp.mjs",
+    "typecheck": "tsc --noEmit",
+    "verify:patch": "node scripts/verify-stellar-mpp-patch.mjs",
+    "test:challenge": "node --experimental-strip-types --test tests/server-challenge.test.mjs"
+  },
+  "dependencies": {
+    "@stellar/mpp": "0.7.1",
+    "@stellar/stellar-sdk": "15.1.0",
+    "mppx": "0.6.29",
+    "viem": "2.57.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
