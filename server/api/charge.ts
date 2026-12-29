@@ -70,7 +70,7 @@ function setCorsHeaders(
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Authorization, Content-Type, Payment-Signature",
+    "Accept-Payment, Authorization, Content-Type, Payment-Signature",
   );
   res.setHeader(
     "Access-Control-Expose-Headers",
