@@ -1,6 +1,6 @@
 # OrbitRail MPP server runtime (Testnet)
 
-This is an isolated Node.js server package. It pins @stellar/mpp 0.7.1 with its compatible mppx 0.13.4 peer dependency, leaving the browser adapter's root mppx 0.17.0 untouched.
+This is an isolated Node.js server package. It pins @stellar/mpp 0.7.1 with its published mppx 0.13.4 and Stellar SDK 15.1.0 peer dependencies, leaving the browser adapter's root mppx 0.17.0 untouched.
 
 ## Contract-payer behavior
 
