@@ -23,7 +23,7 @@ source = replaceExactlyOnce(source,
   "charge option default");
 
 source = replaceExactlyOnce(source,
-  "const expectedFrom = publicKeyFromDID(credential.source);",
+  "const expectedFrom = publicKeyFromDID(credential.source)",
   "const expectedFrom = publicKeyFromDID(credential.source, allowContractPayers, network);",
   "pull-mode payer DID resolution");
 
