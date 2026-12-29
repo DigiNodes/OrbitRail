@@ -43,7 +43,7 @@ test("payer DID must use the configured network", () => {
 test("malformed DID is rejected", () => {
   assert.throws(
     () => parseStellarPayerDid(`did:pkh:stellar:testnet:not-an-address`, "testnet"),
-    /invalid Stellar address/,
+    /classic G-address or contract C-address/,
   );
 });
 
