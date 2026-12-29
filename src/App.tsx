@@ -474,8 +474,8 @@ export default function App() {
         <div className="eyebrow">DIG NODES · STELLAR TESTNET</div>
         <h1>OrbitRail <span>Policy Harness</span></h1>
         <p>
-          Prove that a Stellar smart account can authorize a token transfer under
-          an on-chain spending limit before connecting the flow to MPP.
+          Prove that a Stellar smart account can authorize a token transfer
+          under an on-chain spending limit through an MPP pull-mode charge.
         </p>
         <div className="status-line">
           <span className="status-dot" />
