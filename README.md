@@ -55,11 +55,11 @@ The Worker bridge configuration and security limitations are documented in [rela
 
 This is **not yet an MPP integration**. The direct transfer uses `kit.transfer()`, which exercises Smart Account Kit's own transfer/sign/submit flow. It does not yet prove that the MPP client can construct and submit the same contract-account authorization entry, or that the MPP server safely accepts and settles it.
 
-The next milestone is to replace the direct transfer builder with the exact MPP charge transaction construction, sign the simulated auth entry through `kit.signAuthEntry`, and test the MPP pull-mode server path. Push mode is out of scope for contract-account payers at this stage.
+The next milestone is to exercise the experimental MPP client adapter against a server that supports contract-account payers, then prove valid settlement and policy rejection end to end. Push mode is out of scope for contract-account payers at this stage.
 
 ## Experimental MPP smart-account client adapter
 
-An initial client-side adapter is being developed in
+An initial client-side adapter is available in
 `src/mpp/smart-account-charge-client.ts`. It is intentionally restricted to
 sponsored MPP pull-mode challenges on Stellar Testnet using the native XLM SAC
 covered by the verified policy harness.
