@@ -20,6 +20,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - run: npm run test:server-guards
+      - run: npm run test:mpp-amounts
 
   relayer-bridge-typecheck:
     runs-on: ubuntu-latest
