@@ -26,6 +26,21 @@ const TESTNET = {
 const ZERO_SOURCE =
   "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
+/** Convert the MPP charge amount (decimal XLM) to the SEP-41 7-decimal base units. */
+export function parseXlmAmountToStroops(value: string): bigint {
+  const match = /^(0|[1-9][0-9]*)(?:\\.([0-9]{1,7}))?$/.exec(value);
+  if (!match) {
+    throw new Error("MPP XLM amount must be a positive decimal with at most 7 fractional digits.");
+  }
+  const whole = BigInt(match[1]);
+  const fraction = BigInt((match[2] ?? "").padEnd(7, "0") || "0");
+  const amount = whole * 10_000_000n + fraction;
+  if (amount <= 0n || amount > (1n << 127n) - 1n) {
+    throw new Error("MPP XLM amount is outside the supported positive i128 range.");
+  }
+  return amount;
+}
+
 const chargeMethod = Method.from({
   name: "stellar",
   intent: "charge",
@@ -128,14 +143,7 @@ export function createSmartAccountChargeClient({
         throw new Error("The supplied context rule is not the verified token-scoped spending-limit rule.");
       }
 
-      let amount: bigint;
-      try {
-        if (!/^[1-9][0-9]*$/.test(request.amount)) throw new Error("invalid amount");
-        amount = BigInt(request.amount);
-        if (amount > (1n << 127n) - 1n) throw new Error("amount out of range");
-      } catch {
-        throw new Error("MPP challenge amount must be a positive integer in token base units.");
-      }
+      const amount = parseXlmAmountToStroops(request.amount);
 
       const recipient = Address.fromString(request.recipient);
       const expiresAt = challenge.expires ? Date.parse(challenge.expires) : NaN;
@@ -144,7 +152,7 @@ export function createSmartAccountChargeClient({
       }
       const expiresTimestamp = Math.floor(expiresAt / 1000);
 
-      onProgress?.({ type: "challenge", detail: `${request.amount} base units to ${request.recipient}` });
+      onProgress?.({ type: "challenge", detail: `${request.amount} XLM to ${request.recipient}` });
 
       const source = new Account(ZERO_SOURCE, "0");
       const transfer = new Contract(currency).call(
