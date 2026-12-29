@@ -47,6 +47,10 @@ export function parseStellarPayerDid(
     throw new Error("Credential source must be a did:pkh:stellar DID for the configured network.");
   }
 
+  if (!parts[4].startsWith("G") && !parts[4].startsWith("C")) {
+    throw new Error("Credential source must be a classic G-address or contract C-address.");
+  }
+
   let address: Address;
   try {
     address = Address.fromString(parts[4]);
