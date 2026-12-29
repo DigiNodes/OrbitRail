@@ -73,6 +73,7 @@ source = replaceExactlyOnce(source,
   "      ) {\n" +
   "        throw new Error(\"Credential address prefix does not match its Stellar address type.\");\n" +
   "      }\n" +
+  "      if (\n" +
   "        addressType !== \"scAddressTypeAccount\" &&\n" +
   "        !(allowContractPayers && addressType === \"scAddressTypeContract\")\n" +
   "      ) {\n" +
