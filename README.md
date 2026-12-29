@@ -87,6 +87,12 @@ OrbitRail includes opt-in validation primitives in `src/mpp/server-contract-paye
 
 These helpers are **not a complete MPP charge server** and do not themselves verify signatures, execute simulation, or settle payments. See [docs/mpp-server-compatibility.md](docs/mpp-server-compatibility.md) for the required server-side sequence and security boundary. No end-to-end MPP settlement is claimed by this change.
 
+## Experimental MPP contract-payer server runtime
+
+An isolated Node.js server package is provided in `server/` to keep the published `@stellar/mpp@0.7.1` dependency tree separate from the browser adapter. Contract-account payer support is disabled by default and can only be enabled explicitly for pull-mode transaction credentials. The compatibility patch is pinned to the exact upstream package version and fails closed if expected source fragments change.
+
+This is an experimental Testnet runtime, not a production-ready hosted service. Use a shared atomic replay store in any multi-instance deployment and keep MPP and sponsor secrets in a secret manager. The challenge smoke test proves 402 challenge issuance only; it does not prove payment settlement. See [server/README.md](server/README.md) for setup and limitations.
+
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md) for the protocol boundaries, threat model, and feasibility gates.
