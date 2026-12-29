@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { Keypair } from "@stellar/stellar-sdk";
 import { Readable } from "node:stream";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createOrbitRailChargeHandler } from "../src/index.js";
@@ -30,6 +31,9 @@ function getChargeHandler() {
   }
   if (!recipient) {
     throw new Error("STELLAR_RECIPIENT is not configured.");
+  }
+  if (Keypair.fromSecret(feePayerSecret).publicKey() !== recipient) {
+    throw new Error("The fee-payer secret does not match STELLAR_RECIPIENT.");
   }
   if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
     throw new Error("Upstash Redis credentials are not configured.");
