@@ -9,6 +9,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { Credential, Method } from "mppx";
+import { Mppx } from "mppx/client";
 import { z } from "zod/mini";
 import type { SmartAccountKit } from "smart-account-kit";
 
@@ -18,6 +19,8 @@ const TESTNET = {
   rpcUrl: "https://soroban-testnet.stellar.org",
   nativeXlmSac:
     "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  spendingLimitPolicy:
+    "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
 } as const;
 
 const ZERO_SOURCE =
@@ -111,6 +114,18 @@ export function createSmartAccountChargeClient({
       }
       if (request.currency !== currency) {
         throw new Error("The MPP challenge currency is not covered by the configured XLM policy.");
+      }
+
+      const rules = await kit.rules.list();
+      const policyRule = rules.find(
+        (rule) =>
+          rule.id === contextRuleId &&
+          rule.context_type.tag === "CallContract" &&
+          String(rule.context_type.values?.[0]) === currency &&
+          rule.policies.includes(TESTNET.spendingLimitPolicy),
+      );
+      if (!policyRule) {
+        throw new Error("The supplied context rule is not the verified token-scoped spending-limit rule.");
       }
 
       let amount: bigint;
@@ -242,4 +257,12 @@ function scValToBigInt(value: xdr.ScVal): bigint {
   const hi = value.i128.hi;
   const lo = value.i128.lo & 0xffffffffffffffffn;
   return (hi << 64n) | lo;
+}
+
+/** Creates an MPP fetch client without replacing the page's global fetch. */
+export function createSmartAccountMppxClient(options: SmartAccountChargeClientOptions) {
+  return Mppx.create({
+    methods: [createSmartAccountChargeClient(options)],
+    polyfill: false,
+  });
 }
