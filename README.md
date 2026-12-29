@@ -38,17 +38,18 @@ The Worker bridge configuration and security limitations are documented in [rela
 
 ### Verified Testnet transaction evidence
 
-- Smart-account C-address: `CBOUBTNFNRX3DUXHIRO74KXPD5E7F7MABMGDFGE5RDR5NBWVJ`
+- Smart-account C-address: `CBOUBTNFNRX3DUXHIRO74LFXGY42KXPD5E7F7MABMGDFGE5RDR5NBWVJ`
 - Policy contract: `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5`
 - Successful within-limit transfer: **0.5 XLM**; transaction hash: `36d9427bbb417ecea223a446ec03b25e1ec80e26bc0cb91c7eff90fbcebc7c14`.
-- The over-limit diagnostic is not yet counted as a policy pass unless the signed Soroban simulation returns the specific `SpendingLimitExceeded` diagnostic (#3221). A generic authorization failure is not sufficient evidence.
+- The direct over-limit test is marked PASS only when the transfer rejection message identifies `SpendingLimitExceeded`; other authorization failures are FAIL and do not prove policy enforcement.
+- The separate **Inspect over-limit diagnostics** action signs the simulated authorization entry and logs whether the signed simulation emits `SpendingLimitExceeded` (#3221). This diagnostic is independent of the direct transfer test result and does not change its PASS/FAIL status.
 
 ### What the harness proves
 
 - A passkey-backed smart account can be created/connected using the supported Smart Account Kit API.
 - A `CallContract(XLM SAC)` context rule can be created with the existing Default-rule signers and the published spending-limit policy.
 - A direct XLM SAC transfer can be attempted under that token-scoped rule.
-- An over-limit failure is counted as a passing policy test only if the returned error identifies `SpendingLimitExceeded`.
+- An over-limit failure is counted as a passing policy test only if the returned transfer error identifies `SpendingLimitExceeded`.
 
 ### What it does not prove
 
