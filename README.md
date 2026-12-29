@@ -81,6 +81,12 @@ contract authorizers while preserving every existing transaction, expiry,
 transfer-binding, replay, and settlement check. Until that server path is
 implemented and tested, do not use this adapter to make payments.
 
+## Experimental MPP contract-payer server guards
+
+OrbitRail includes opt-in validation primitives in `src/mpp/server-contract-payer.ts`. They parse Stellar G-address and C-address payer DIDs, reject contract payers by default, restrict opted-in contract payers to pull-mode transaction credentials, bind authorization entries to the exact SEP-41 transfer, and distinguish classic Ed25519 verification from the enforce-mode Soroban simulation required for contract authorizers.
+
+These helpers are **not a complete MPP charge server** and do not themselves verify signatures, execute simulation, or settle payments. See [docs/mpp-server-compatibility.md](docs/mpp-server-compatibility.md) for the required server-side sequence and security boundary. No end-to-end MPP settlement is claimed by this change.
+
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md) for the protocol boundaries, threat model, and feasibility gates.
