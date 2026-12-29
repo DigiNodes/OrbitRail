@@ -12,4 +12,8 @@ UPSTREAM_URL = "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev/"
 # requests server-to-server with this Origin after validating OrbitRail's origin.
 UPSTREAM_ALLOWED_ORIGIN = "https://smart-account-kit.pages.dev"
 
-[previews]
+[previews.vars]
+# Previews do not inherit production variables; keep these values explicit.
+ALLOWED_ORIGIN = "https://orbitrail-nine.vercel.app"
+UPSTREAM_URL = "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev/"
+UPSTREAM_ALLOWED_ORIGIN = "https://smart-account-kit.pages.dev"
