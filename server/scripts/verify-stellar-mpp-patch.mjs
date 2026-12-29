@@ -16,6 +16,7 @@ const required = [
   'Address.fromString(expectedFrom).toScAddress().type === "scAddressTypeContract"',
   '? "enforce"',
   'addressType === "scAddressTypeContract"',
+  'pubKey[0] !== "G"',
   'entryAddress.toScAddress().type !== "scAddressTypeContract"',
 ];
 for (const marker of required) {
