@@ -46,6 +46,15 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function formatDiagnostics(value: unknown): string {
+  return JSON.stringify(
+    value,
+    (_key, item: unknown) =>
+      typeof item === "bigint" ? item.toString() : item,
+    2
+  );
+}
+
 export default function App() {
   const kitRef = useRef<SmartAccountKit | null>(null);
   const [ready, setReady] = useState(false);
@@ -340,7 +349,7 @@ export default function App() {
       if ("error" in initial) {
         const events = rpc.inspectDiagnosticEvents(initial);
         throw new Error(
-          `Initial simulation failed: ${initial.error}. Diagnostics: ${JSON.stringify(events)}`
+          `Initial simulation failed: ${initial.error}. Diagnostics: ${formatDiagnostics(events)}`
         );
       }
       const entries = initial.result?.auth ?? [];
@@ -364,7 +373,7 @@ export default function App() {
       log("Re-simulating with the real passkey-signed authorization entry to expose policy diagnostic events.");
       const result = await kit.rpc.simulateTransaction(signed);
       const diagnostics = rpc.inspectDiagnosticEvents(result);
-      const diagnosticText = JSON.stringify(diagnostics);
+      const diagnosticText = formatDiagnostics(diagnostics);
       const hasSpendingLimitCode =
         /3221|SpendingLimitExceeded/i.test(diagnosticText);
 
