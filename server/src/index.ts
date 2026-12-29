@@ -39,3 +39,30 @@ export function createOrbitRailMppServer(options: OrbitRailMppServerOptions) {
     methods: [stellar.charge(chargeParameters)],
   });
 }
+
+export type OrbitRailChargeHandlerOptions = OrbitRailMppServerOptions & {
+  amount: string;
+  description?: string;
+};
+
+/**
+ * Creates a Web Request handler for a protected Testnet resource.
+ * A 402 response returns the MPP challenge; successful payment returns a
+ * receipt-bearing resource response.
+ */
+export function createOrbitRailChargeHandler(options: OrbitRailChargeHandlerOptions) {
+  const mppx = createOrbitRailMppServer(options);
+  const { amount, description = "OrbitRail smart-account Testnet payment" } = options;
+
+  return async function handleCharge(request: Request): Promise<Response> {
+    const result = await mppx.charge({ amount, description })(request);
+    if (result.status === 402) return result.challenge;
+    return result.withReceipt(
+      Response.json({
+        ok: true,
+        service: "OrbitRail",
+        network: "stellar:testnet",
+      }),
+    );
+  };
+}
