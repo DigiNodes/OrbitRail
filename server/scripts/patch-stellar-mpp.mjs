@@ -68,6 +68,11 @@ source = replaceExactlyOnce(source,
   "        throw new Error(\"Credential DID network does not match the configured Stellar network.\");\n" +
   "      }\n" +
   "      if (\n" +
+  "        (addressType === \"scAddressTypeAccount\" && pubKey[0] !== \"G\") ||\n" +
+  "        (addressType === \"scAddressTypeContract\" && pubKey[0] !== \"C\")\n" +
+  "      ) {\n" +
+  "        throw new Error(\"Credential address prefix does not match its Stellar address type.\");\n" +
+  "      }\n" +
   "        addressType !== \"scAddressTypeAccount\" &&\n" +
   "        !(allowContractPayers && addressType === \"scAddressTypeContract\")\n" +
   "      ) {\n" +
