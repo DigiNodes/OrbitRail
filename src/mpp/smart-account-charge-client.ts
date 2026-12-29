@@ -5,7 +5,6 @@ import {
   Contract,
   nativeToScVal,
   rpc,
-  scValToNative,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
@@ -83,7 +82,7 @@ export function createSmartAccountChargeClient({
   onProgress,
 }: SmartAccountChargeClientOptions) {
   const payer = Address.fromString(payerAddress);
-  if (payer.type !== "contract") {
+  if (payer.toScAddress().type !== "scAddressTypeContract" || payer.toString() !== payerAddress) {
     throw new Error("OrbitRail MPP payer must be a smart-account C-address.");
   }
   if (!Number.isSafeInteger(contextRuleId) || contextRuleId < 0) {
@@ -118,6 +117,7 @@ export function createSmartAccountChargeClient({
       try {
         if (!/^[1-9][0-9]*$/.test(request.amount)) throw new Error("invalid amount");
         amount = BigInt(request.amount);
+        if (amount > (1n << 127n) - 1n) throw new Error("amount out of range");
       } catch {
         throw new Error("MPP challenge amount must be a positive integer in token base units.");
       }
@@ -213,7 +213,7 @@ export function createSmartAccountChargeClient({
         throw new Error("Refusing to sign: auth entry does not match the exact MPP transfer challenge.");
       }
 
-      const authorizedAmount = BigInt(String(scValToNative(args[2])));
+      const authorizedAmount = scValToBigInt(args[2]);
       if (authorizedAmount !== amount) {
         throw new Error("Refusing to sign: transfer amount differs from the MPP challenge.");
       }
@@ -233,4 +233,13 @@ export function createSmartAccountChargeClient({
       });
     },
   });
+}
+
+function scValToBigInt(value: xdr.ScVal): bigint {
+  if (value.type !== "scvI128") {
+    throw new Error("Refusing to sign: transfer amount is not an i128 value.");
+  }
+  const hi = value.i128.hi;
+  const lo = value.i128.lo & 0xffffffffffffffffn;
+  return (hi << 64n) | lo;
 }
