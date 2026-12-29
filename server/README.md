@@ -43,6 +43,9 @@ Use a distinct `MPP_SECRET_KEY` per environment. Keep Redis replay records durab
 
 The sponsor secret and MPP secret are server-only. Never prefix them with `VITE_`, commit them, print them in build logs, or send them in chat. The sponsor account is also the configured recipient for this Testnet smoke test; that is acceptable for development, but use separate operational accounts before any public deployment.
 
+
+After the MPP server is deployed, add `VITE_MPP_RESOURCE_URL=https://<your-mpp-server-domain>/api/charge` to the **existing frontend Vercel project** and redeploy it. The harness also has an endpoint input, so the URL can be entered manually without changing frontend environment settings. Do not point this variable at the Cloudflare relayer Worker.
+
 ## Verify deployment
 
 1. Open `/api/health`. It should report `status: "configured"` and `network: "stellar:testnet"`. It reports missing variable names only, never values.
