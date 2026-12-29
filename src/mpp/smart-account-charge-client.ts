@@ -5,6 +5,7 @@ import {
   Contract,
   nativeToScVal,
   rpc,
+  scValToNative,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
@@ -154,59 +155,57 @@ export function createSmartAccountChargeClient({
       const envelope = prepared.toEnvelope();
       const tx = xdr.expectUnionVariant(envelope, "envelopeTypeTx").v1.tx;
 
-      if (tx.sourceAccount().ed25519().toString("hex") === "") {
-        throw new Error("Prepared transaction has an invalid source account.");
-      }
       if (tx.operations.length !== 1) {
         throw new Error("Refusing to sign an MPP transaction with unexpected operations.");
       }
 
       const operation = tx.operations[0];
-      if (operation.body().type !== "invokeHostFunction") {
+      const body = operation.body;
+      if (body.type !== "invokeHostFunction") {
         throw new Error("Refusing to sign: expected exactly one invoke-host-function operation.");
       }
-      const invoke = operation.body().invokeHostFunctionOp();
-      const hostFunction = invoke.hostFunction();
+      const invoke = body.invokeHostFunctionOp;
+      const hostFunction = invoke.hostFunction;
       if (hostFunction.type !== "hostFunctionTypeInvokeContract") {
         throw new Error("Refusing to sign: expected a direct contract invocation.");
       }
 
-      const entries = invoke.auth();
+      const entries = invoke.auth;
       if (entries.length !== 1) {
         throw new Error("Refusing to sign: expected exactly one smart-account authorization entry.");
       }
 
       const entry = entries[0];
-      const credentials = entry.credentials();
+      const credentials = entry.credentials;
       let addressCredentials:
         | xdr.SorobanAddressCredentials
         | undefined;
       if (credentials.type === "sorobanCredentialsAddress") {
-        addressCredentials = credentials.address();
+        addressCredentials = credentials.address;
       } else if (credentials.type === "sorobanCredentialsAddressV2") {
-        addressCredentials = credentials.addressV2();
+        addressCredentials = credentials.addressV2;
       }
       if (!addressCredentials) {
         throw new Error("Refusing to sign: unsupported Soroban credential type.");
       }
-      if (Address.fromScAddress(addressCredentials.address()).toString() !== payerAddress) {
+      if (Address.fromScAddress(addressCredentials.address).toString() !== payerAddress) {
         throw new Error("Refusing to sign: authorization entry is not for the connected smart account.");
       }
 
-      const root = entry.rootInvocation();
-      if (root.subInvocations().length !== 0) {
+      const root = entry.rootInvocation;
+      if (root.subInvocations.length !== 0) {
         throw new Error("Refusing to sign: authorization tree contains unexpected sub-invocations.");
       }
-      const authorizedFunction = root.function();
+      const authorizedFunction = root.function;
       if (authorizedFunction.type !== "sorobanAuthorizedFunctionTypeContractFn") {
         throw new Error("Refusing to sign: authorization is not a contract function.");
       }
-      const contractFn = authorizedFunction.contractFn();
-      const authorizedCurrency = Address.fromScAddress(contractFn.contractAddress()).toString();
-      const args = contractFn.args();
+      const contractFn = authorizedFunction.contractFn;
+      const authorizedCurrency = Address.fromScAddress(contractFn.contractAddress).toString();
+      const args = contractFn.args;
       if (
         authorizedCurrency !== currency ||
-        contractFn.functionName().toString() !== "transfer" ||
+        contractFn.functionName.toString() !== "transfer" ||
         args.length !== 3 ||
         Address.fromScVal(args[0]).toString() !== payerAddress ||
         Address.fromScVal(args[1]).toString() !== request.recipient
@@ -214,7 +213,7 @@ export function createSmartAccountChargeClient({
         throw new Error("Refusing to sign: auth entry does not match the exact MPP transfer challenge.");
       }
 
-      const authorizedAmount = BigInt(String((await import("@stellar/stellar-sdk")).scValToNative(args[2])));
+      const authorizedAmount = BigInt(String(scValToNative(args[2])));
       if (authorizedAmount !== amount) {
         throw new Error("Refusing to sign: transfer amount differs from the MPP challenge.");
       }
@@ -222,7 +221,7 @@ export function createSmartAccountChargeClient({
       const signedEntry = await kit.signAuthEntry(entry, {
         contextRuleIds: [contextRuleId],
       });
-      invoke.auth([signedEntry]);
+      invoke.auth[0] = signedEntry;
 
       const signedXdr = envelope.toXdr("base64");
       onProgress?.({ type: "signed", detail: `${signedXdr.length} bytes of signed transaction XDR` });
