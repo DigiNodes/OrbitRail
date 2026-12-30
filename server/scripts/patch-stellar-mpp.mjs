@@ -32,7 +32,7 @@ source = replaceExactlyOnce(source,
   "const simResponse = await simulateTransfer(tx, {\n" +
   "              authMode:\n" +
   "                allowContractPayers &&\n" +
-  "                Address.fromString(expectedFrom).toScAddress().type === \"scAddressTypeContract\"\n" +
+  "                Address.fromString(expectedFrom).type === \"contract\"\n" +
   "                  ? \"enforce\"\n" +
   "                  : undefined,\n" +
   "            });",
@@ -42,7 +42,7 @@ source = replaceExactlyOnce(source,
   "verifyAuthEntrySignature(entry, networkPassphrase);",
   "if (\n" +
   "            !allowContractPayers ||\n" +
-  "            entryAddress.toScAddress().type !== \"scAddressTypeContract\"\n" +
+  "            entryAddress.type !== \"contract\"\n" +
   "          ) {\n" +
   "            verifyAuthEntrySignature(entry, networkPassphrase);\n" +
   "          }",
@@ -56,7 +56,7 @@ source = replaceExactlyOnce(source,
 source = replaceExactlyOnce(source,
   "      Keypair.fromPublicKey(pubKey);",
   "      const parsedAddress = Address.fromString(pubKey);\n" +
-  "      const addressType = parsedAddress.toScAddress().type;\n" +
+  "      const addressType = parsedAddress.type;\n" +
   "      const expectedDidNetwork =\n" +
   "        network === \"stellar:testnet\" ? \"testnet\" :\n" +
   "        network === \"stellar:pubnet\" ? \"pubnet\" : undefined;\n" +
@@ -68,14 +68,14 @@ source = replaceExactlyOnce(source,
   "        throw new Error(\"Credential DID network does not match the configured Stellar network.\");\n" +
   "      }\n" +
   "      if (\n" +
-  "        (addressType === \"scAddressTypeAccount\" && pubKey[0] !== \"G\") ||\n" +
-  "        (addressType === \"scAddressTypeContract\" && pubKey[0] !== \"C\")\n" +
+  "        (addressType === \"account\" && pubKey[0] !== \"G\") ||\n" +
+  "        (addressType === \"contract\" && pubKey[0] !== \"C\")\n" +
   "      ) {\n" +
   "        throw new Error(\"Credential address prefix does not match its Stellar address type.\");\n" +
   "      }\n" +
   "      if (\n" +
-  "        addressType !== \"scAddressTypeAccount\" &&\n" +
-  "        !(allowContractPayers && addressType === \"scAddressTypeContract\")\n" +
+  "        addressType !== \"account\" &&\n" +
+  "        !(allowContractPayers && addressType === \"contract\")\n" +
   "      ) {\n" +
   "        throw new Error(\"Credential source must be a Stellar account or opted-in contract address.\");\n" +
   "      }",
