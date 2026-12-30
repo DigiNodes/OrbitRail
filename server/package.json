@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22.23.4" },
   "scripts": {
-    "postinstall": "node scripts/patch-stellar-mpp.mjs",
+    "postinstall": "node scripts/patch-stellar-mpp.mjs && node scripts/verify-stellar-mpp-patch.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/src/railway.js",
