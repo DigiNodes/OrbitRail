@@ -8,7 +8,7 @@
     "postinstall": "node scripts/patch-stellar-mpp.mjs && node scripts/verify-stellar-mpp-patch.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/src/railway.js",
+    "start": "node scripts/verify-stellar-mpp-patch.mjs && node dist/src/railway.js",
     "verify:patch": "node scripts/verify-stellar-mpp-patch.mjs",
     "test:challenge": "node --experimental-strip-types --test tests/server-challenge.test.mjs",
     "test:store": "node --experimental-strip-types --test tests/store.test.mjs"
