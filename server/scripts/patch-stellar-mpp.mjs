@@ -62,7 +62,6 @@ source = replaceExactlyOnce(source,
   "        : normalizedAddress.startsWith(\"C\")\n" +
   "          ? \"contract\"\n" +
   "          : \"unsupported\";\n" +
-          : "unsupported";\n" +
   "      const expectedDidNetwork =\n" +
   "        network === \"stellar:testnet\" ? \"testnet\" :\n" +
   "        network === \"stellar:pubnet\" ? \"pubnet\" : undefined;\n" +
