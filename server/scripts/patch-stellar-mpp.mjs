@@ -56,7 +56,12 @@ source = replaceExactlyOnce(source,
 source = replaceExactlyOnce(source,
   "      Keypair.fromPublicKey(pubKey);",
   "      const parsedAddress = Address.fromString(pubKey);\n" +
-  "      const addressType = parsedAddress.type;\n" +
+  "      const normalizedAddress = parsedAddress.toString();
+      const addressType = normalizedAddress.startsWith("G")
+        ? "account"
+        : normalizedAddress.startsWith("C")
+          ? "contract"
+          : "unsupported";\n" +
   "      const expectedDidNetwork =\n" +
   "        network === \"stellar:testnet\" ? \"testnet\" :\n" +
   "        network === \"stellar:pubnet\" ? \"pubnet\" : undefined;\n" +
