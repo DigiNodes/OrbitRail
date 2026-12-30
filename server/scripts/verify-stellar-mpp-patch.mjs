@@ -13,11 +13,12 @@ const source = await readFile(
 const required = [
   "allowContractPayers = false",
   "publicKeyFromDID(credential.source, allowContractPayers, network)",
-  'Address.fromString(expectedFrom).toScAddress().type === "scAddressTypeContract"',
+  'Address.fromString(expectedFrom).type === "contract"',
   '? "enforce"',
-  'addressType === "scAddressTypeContract"',
+  'addressType === "contract"',
+  'addressType === "account"',
   'pubKey[0] !== "G"',
-  'entryAddress.toScAddress().type !== "scAddressTypeContract"',
+  'entryAddress.type !== "contract"',
 ];
 for (const marker of required) {
   if (!source.includes(marker)) throw new Error("Patched MPP server is missing marker: " + marker);
