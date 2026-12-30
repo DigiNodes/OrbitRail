@@ -32,7 +32,7 @@ source = replaceExactlyOnce(source,
   "const simResponse = await simulateTransfer(tx, {\n" +
   "              authMode:\n" +
   "                allowContractPayers &&\n" +
-  "                Address.fromString(expectedFrom).type === \"contract\"\n" +
+  "                Address.fromString(expectedFrom).toString().startsWith(\"C\")\n" +
   "                  ? \"enforce\"\n" +
   "                  : undefined,\n" +
   "            });",
@@ -42,7 +42,7 @@ source = replaceExactlyOnce(source,
   "verifyAuthEntrySignature(entry, networkPassphrase);",
   "if (\n" +
   "            !allowContractPayers ||\n" +
-  "            entryAddress.type !== \"contract\"\n" +
+  "            !entryAddress.toString().startsWith(\"C\")\n" +
   "          ) {\n" +
   "            verifyAuthEntrySignature(entry, networkPassphrase);\n" +
   "          }",
@@ -56,11 +56,12 @@ source = replaceExactlyOnce(source,
 source = replaceExactlyOnce(source,
   "      Keypair.fromPublicKey(pubKey);",
   "      const parsedAddress = Address.fromString(pubKey);\n" +
-  "      const normalizedAddress = parsedAddress.toString();
-      const addressType = normalizedAddress.startsWith("G")
-        ? "account"
-        : normalizedAddress.startsWith("C")
-          ? "contract"
+  "      const normalizedAddress = parsedAddress.toString();\n" +
+  "      const addressType = normalizedAddress.startsWith(\"G\")\n" +
+  "        ? \"account\"\n" +
+  "        : normalizedAddress.startsWith(\"C\")\n" +
+  "          ? \"contract\"\n" +
+  "          : \"unsupported\";\n" +
           : "unsupported";\n" +
   "      const expectedDidNetwork =\n" +
   "        network === \"stellar:testnet\" ? \"testnet\" :\n" +
