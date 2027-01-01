@@ -1,116 +1,145 @@
 # OrbitRail
 
-**The rails for the agentic economy.**
+**Smart-account payments for the Machine Payment Protocol (MPP).**
 
-OrbitRail is an extensible transaction infrastructure platform. The first implementation target is **OrbitRail Payments**: a Stellar smart-account payer integration for the Machine Payments Protocol (MPP).
+OrbitRail is an experimental Stellar Testnet prototype exploring programmable authorization for payments made by applications and autonomous agents. It combines passkey-controlled Stellar smart accounts, Soroban spending-limit policies, and an MPP pull-mode payment flow.
 
-## Testnet policy harness
+> **Status:** The smart-account policy harness has verified Testnet transaction evidence, and the hosted MPP resource issues payment challenges. End-to-end sponsored MPP settlement and receipt verification remain under validation. OrbitRail does not claim a successful MPP payment settlement yet.
 
-This repository contains a focused browser harness for the first prerequisite: creating a disposable Stellar smart account, attaching a token-scoped spending-limit policy, and proving that Soroban authorization allows an in-budget transfer while rejecting an over-limit transfer.
+## Live demo
+
+- **Frontend:** https://orbitrail-nine.vercel.app/
+- **MPP resource:** https://orbitrail-production.up.railway.app/api/charge
+- **Server health:** https://orbitrail-production.up.railway.app/api/health
+- **Network:** Stellar Testnet
+
+The unauthenticated MPP resource is expected to return HTTP `402 Payment Required` with an MPP challenge. This confirms challenge issuance and resource availability; it is not evidence of a completed payment. A successful payment must return a valid receipt and be independently verified on Stellar Testnet.
+
+## What OrbitRail explores
+
+Applications and AI agents increasingly need to pay for APIs and digital services. A payment integration should do more than transfer funds: it should constrain who can authorize spending, enforce limits, bind authorization to the exact requested payment, and prevent replay.
+
+OrbitRail explores an additional authorization boundary using a passkey-controlled smart account and an on-chain token-scoped spending policy.
+
+## How it works
+
+1. A user creates or reconnects a Stellar smart account using a browser passkey.
+2. The user configures a token-scoped spending policy for the native XLM Stellar Asset Contract (SAC).
+3. An MPP-protected resource issues a pull-mode payment challenge.
+4. The browser client prepares the challenge-bound SEP-41 transfer and requests authorization for the smart account.
+5. The experimental server runtime supports an opt-in contract-account payer path, a separate sponsored-fee account, and durable replay-state storage.
+6. The intended settlement path validates the contract authorization through enforce-mode Soroban simulation before accepting and settling the payment.
+
+The MPP flow is experimental and Testnet-only. Although the challenge endpoint is live, the final sponsored settlement and receipt path has not yet passed end-to-end verification.
+
+## Verified Stellar Testnet evidence
+
+The policy harness has demonstrated:
+
+- A passkey-backed smart account and token-scoped spending policy.
+- A **0.5 XLM within-limit transfer**.
+- An over-limit transfer rejection identified as `SpendingLimitExceeded`.
+
+| Item | Testnet value |
+| --- | --- |
+| Smart-account C-address | `CBOUBTNFNRX3DUXHIRO74LFXGY42KXPD5E7F7MABMGDFGE5RDR5NBWVJ` |
+| Spending-limit policy | `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5` |
+| Native XLM SAC | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
+| Within-limit transfer | 0.5 XLM |
+| Transaction hash | `36d9427bbb417ecea223a446ec03b25e1ec80e26bc0cb91c7eff90fbcebc7c14` |
+
+The transaction above demonstrates the smart-account policy harness, not MPP settlement. The direct over-limit test is considered a policy pass only when the rejection identifies `SpendingLimitExceeded`; unrelated authorization failures do not count as proof.
+
+## MPP integration status and limitations
+
+The repository contains:
+
+- A browser-side smart-account charge adapter for sponsored Stellar MPP pull-mode transaction challenges.
+- Contract-payer validation helpers that restrict the experimental path to explicitly enabled C-address payers and pull-mode transaction credentials.
+- An isolated Node.js MPP server runtime with a pinned upstream dependency and a fail-closed compatibility patch.
+- A hosted Testnet resource endpoint that issues MPP payment challenges.
+- An Upstash Redis-backed replay store intended for durable, atomic replay protection.
+
+**Not yet verified:** successful end-to-end sponsored MPP payment settlement, a receipt-bearing resource response, and the corresponding final Stellar transaction. The current `402 Payment Required` challenge response is expected before payment and must not be confused with a successful charge. A previous `verification-failed` response indicates that the signed payment attempt was not accepted.
+
+Contract-account payer support is experimental and deliberately narrow. It must not be treated as a general signature-verification bypass: contract authorization requires enforce-mode Soroban simulation and the upstream transaction, expiry, transfer-binding, replay, fee, settlement, and event checks. Push-mode contract-account payments are out of scope.
+
+See:
+- [MPP server compatibility and security sequence](docs/mpp-server-compatibility.md)
+- [MPP server runtime setup](server/README.md)
+- [Architecture and threat model](docs/architecture.md)
+
+## Technology
+
+- Stellar and Soroban
+- Stellar Smart Account Kit
+- Machine Payment Protocol (MPP)
+- TypeScript, React and Vite
+- Node.js
+- Upstash Redis
+- Cloudflare Workers
+- Railway
+
+## Run the frontend locally
 
 ### Requirements
 
 - Node.js 22.12 or later.
 - A modern browser with WebAuthn/passkey support.
-- A Testnet G-address to receive the test transfers.
-- Internet access to Stellar Testnet RPC, Friendbot, and the Testnet relayer bridge configured through `VITE_RELAYER_URL` (the upstream relayer remains the settlement service).
+- Internet access to Stellar Testnet RPC, Friendbot, and the configured Testnet relayer bridge.
+- A Testnet G-address to receive test transfers.
 
-### Run locally
+### Setup
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local Vite URL. Use **Create Testnet wallet with passkey**, then fund it with Friendbot. Enter a Testnet G-address and configure the spending policy. Run the within-limit transfer first, followed by the over-limit test.
+Open the local Vite URL. Create a disposable Testnet wallet with a passkey, fund it through Friendbot, enter a Testnet G-address, and configure the spending policy. Run the within-limit test before the over-limit test.
 
-### Testnet configuration
+Set `VITE_RELAYER_URL` to the deployed Cloudflare Worker URL for the OrbitRail Testnet bridge. The frontend also supports configuring the MPP resource URL in the app; the deployed resource is:
 
-The application currently pins `smart-account-kit` `0.11.1`. The following are upstream-published Smart Account Kit Testnet deployment addresses used by the harness:
+```text
+https://orbitrail-production.up.railway.app/api/charge
+```
+
+### Testnet contract configuration
+
+The harness currently uses Smart Account Kit `0.11.1` and these upstream-published Testnet deployments:
 
 - Account WASM: `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`
 - WebAuthn verifier: `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F`
-- XLM SAC: `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+- Native XLM SAC: `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
 - Spending-limit policy: `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5`
 
-The Worker bridge configuration and security limitations are documented in [relayer-proxy/README.md](relayer-proxy/README.md). These are upstream-published Testnet deployments, not OrbitRail-owned contracts. The harness uses the Smart Account Kit shared sign-only deployer and a browser-facing OrbitRail Testnet bridge to the public upstream Testnet relayer; it does not contain a deployer secret or user private key. Set `VITE_RELAYER_URL` in the Vercel project to the deployed Cloudflare Worker URL. If unset, the harness retains the upstream demo URL as a development fallback.
+These are upstream-published Testnet deployments, not OrbitRail-owned contracts. The harness uses the Smart Account Kit shared sign-only deployer and a browser-facing OrbitRail Testnet bridge to the public upstream Testnet relayer. It does not contain a deployer secret or user private key. See [relayer-proxy/README.md](relayer-proxy/README.md) for bridge configuration and limitations.
 
+## Run and configure the MPP server
 
-### Verified Testnet transaction evidence
+The isolated server package is in `server/`. Its setup, supported runtime, verification commands, and deployment notes are documented in [server/README.md](server/README.md).
 
-- Smart-account C-address: `CBOUBTNFNRX3DUXHIRO74LFXGY42KXPD5E7F7MABMGDFGE5RDR5NBWVJ`
-- Policy contract: `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5`
-- Successful within-limit transfer: **0.5 XLM**; transaction hash: `36d9427bbb417ecea223a446ec03b25e1ec80e26bc0cb91c7eff90fbcebc7c14`.
-- The direct over-limit test is marked PASS only when the transfer rejection message identifies `SpendingLimitExceeded`; other authorization failures are FAIL and do not prove policy enforcement.
-- The separate **Inspect over-limit diagnostics** action signs the simulated authorization entry and logs whether the signed simulation emits `SpendingLimitExceeded` (#3221). This diagnostic is independent of the direct transfer test result and does not change its PASS/FAIL status.
+The deployed Railway service is configured for Stellar Testnet. Its health endpoint reports configuration status and missing variable names only. Server-side configuration uses these environment-variable names (values must remain private):
 
-### What the harness proves
+- `MPP_SECRET_KEY`
+- `STELLAR_FEE_PAYER_SECRET`
+- `STELLAR_RECIPIENT`
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+- `ALLOWED_ORIGIN`
+- `MPP_CHARGE_AMOUNT`
 
-- A passkey-backed smart account can be created/connected using the supported Smart Account Kit API.
-- A `CallContract(XLM SAC)` context rule can be created with the existing Default-rule signers and the published spending-limit policy.
-- A direct XLM SAC transfer can be attempted under that token-scoped rule.
-- An over-limit failure is counted as a passing policy test only if the returned transfer error identifies `SpendingLimitExceeded`.
+Never put secret values in source control, frontend variables, screenshots, build logs, or chat. Do not prefix server secrets with `VITE_`. Keep replay records durable and use a shared atomic store across all instances. See [server/README.md](server/README.md) for detailed instructions and local checks.
 
-### What it does not prove
+## Security and intended use
 
-This is **not yet an MPP integration**. The direct transfer uses `kit.transfer()`, which exercises Smart Account Kit's own transfer/sign/submit flow. It does not yet prove that the MPP client can construct and submit the same contract-account authorization entry, or that the MPP server safely accepts and settles it.
+OrbitRail is an experimental Testnet prototype, not a production payment service. Smart Account Kit identifies its SDK, demo, relayer proxy, and indexer integration as unaudited integration software. Use disposable Testnet accounts and assets only. Do not use mainnet funds or store assets you cannot afford to lose.
 
-The next milestone is to exercise the experimental MPP client adapter against a server that supports contract-account payers, then prove valid settlement and policy rejection end to end. Push mode is out of scope for contract-account payers at this stage.
+Never commit passkey exports, seed phrases, secret keys, or privileged tokens. Contract-payer support must remain opt-in and restricted to the documented pull-mode Testnet flow until its security and settlement behavior are fully verified.
 
-## Experimental MPP smart-account client adapter
+## Roadmap
 
-An initial client-side adapter is available in
-`src/mpp/smart-account-charge-client.ts`. It is intentionally restricted to
-sponsored MPP pull-mode challenges on Stellar Testnet using the native XLM SAC
-covered by the verified policy harness.
-
-The adapter:
-- requires the smart-account C-address as the payer and an explicit token-scoped context-rule ID;
-- accepts only a sponsored `stellar:charge` challenge advertising transaction credentials;
-- builds the SEP-41 transfer with the challenge's exact token, recipient, amount, and expiry;
-- refuses extra operations, unsupported credential types, extra auth entries, non-matching authorizers, and auth trees with sub-invocations;
-- signs only the exact Soroban authorization entry through `kit.signAuthEntry()`;
-- serializes a pull-mode transaction credential with a C-address `did:pkh` source.
-
-**This adapter is not yet an end-to-end MPP integration.** The published
-`@stellar/mpp` 0.7.1 server rejects C-address payer DIDs and its sponsored
-path's offline Ed25519 verifier cannot verify arbitrary contract-account
-`__check_auth` implementations. The server must explicitly support C-address
-payers and rely on authoritative enforce-mode Soroban simulation for those
-contract authorizers while preserving every existing transaction, expiry,
-transfer-binding, replay, and settlement check. Until that server path is
-implemented and tested, do not use this adapter to make payments.
-
-## Experimental MPP contract-payer server guards
-
-OrbitRail includes opt-in validation primitives in `src/mpp/server-contract-payer.ts`. They parse Stellar G-address and C-address payer DIDs, reject contract payers by default, restrict opted-in contract payers to pull-mode transaction credentials, bind authorization entries to the exact SEP-41 transfer, and distinguish classic Ed25519 verification from the enforce-mode Soroban simulation required for contract authorizers.
-
-These helpers are **not a complete MPP charge server** and do not themselves verify signatures, execute simulation, or settle payments. See [docs/mpp-server-compatibility.md](docs/mpp-server-compatibility.md) for the required server-side sequence and security boundary. No end-to-end MPP settlement is claimed by this change.
-
-## Experimental MPP contract-payer server runtime
-
-An isolated Node.js server package is provided in `server/` to keep the published `@stellar/mpp@0.7.1` dependency tree separate from the browser adapter. Contract-account payer support is disabled by default and can only be enabled explicitly for pull-mode transaction credentials. The compatibility patch is pinned to the exact upstream package version and fails closed if expected source fragments change.
-
-This is an experimental Testnet runtime, not a production-ready hosted service. Use a shared atomic replay store in any multi-instance deployment and keep MPP and sponsor secrets in a secret manager. The challenge smoke test proves 402 challenge issuance only; it does not prove payment settlement. See [server/README.md](server/README.md) for setup and limitations.
-
-## Architecture
-
-See [docs/architecture.md](docs/architecture.md) for the protocol boundaries, threat model, and feasibility gates.
-
-## Platform direction
-
-- **Payments** — payment and settlement integrations.
-- **Guard** — authorization policies, limits, and approvals.
-- **Identity** — agent identity, signer association, and delegation.
-- **Connect** — protocol, wallet, and service adapters.
-- **Ledger** — receipts, usage records, and transaction history.
-- **Developer** — SDKs, APIs, and tooling.
-
-These are roadmap areas, not claims that every module exists today.
-
-## Security
-
-Smart Account Kit explicitly identifies its SDK, demo, relayer proxy, and indexer integration as unaudited integration software. Use disposable Testnet wallets and assets only. Do not use mainnet funds or store assets you cannot afford to lose. Never commit passkey exports, seed phrases, secret keys, or privileged tokens.
+OrbitRail's broader direction includes payment and settlement integrations, authorization policies, agent identity and delegation, protocol adapters, transaction records, and developer tooling. These are roadmap areas, not claims that every module is implemented.
 
 ## License
 
