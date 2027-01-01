@@ -51,3 +51,4 @@ jobs:
       - run: npm run build
       - run: npm run test:challenge
       - run: npm run test:store
+      - run: npm run test:protocol30-rpc

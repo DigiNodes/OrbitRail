@@ -11,11 +11,12 @@
     "start": "node scripts/verify-stellar-mpp-patch.mjs && node dist/src/railway.js",
     "verify:patch": "node scripts/verify-stellar-mpp-patch.mjs",
     "test:challenge": "node --experimental-strip-types --test tests/server-challenge.test.mjs",
-    "test:store": "node --experimental-strip-types --test tests/store.test.mjs"
+    "test:store": "node --experimental-strip-types --test tests/store.test.mjs",
+    "test:protocol30-rpc": "node --experimental-strip-types --test tests/protocol30-rpc.test.mjs"
   },
   "dependencies": {
     "@stellar/mpp": "0.7.1",
-    "@stellar/stellar-sdk": "15.1.0",
+    "@stellar/stellar-sdk": "16.4.1",
     "@upstash/redis": "1.41.1",
     "mppx": "0.6.29",
     "viem": "2.57.1"
