@@ -73,10 +73,16 @@ export default function App() {
   const [activeSection, setActiveSection] = useState("overview");
 
   const log = (message: string, kind: LogEntry["kind"] = "info") => {
+    const id = Date.now() + Math.random();
     setLogs((current) => [
-      { id: Date.now() + Math.random(), message, kind },
+      { id, message, kind },
       ...current,
     ].slice(0, 30));
+    const isActionNotice = kind !== "info" || /MPP (challenge|signed|signing)|Requesting an MPP challenge/i.test(message);
+    if (isActionNotice) {
+      const toastKind = kind === "success" ? "success" : kind === "error" ? "error" : "info";
+      setToast({ id, title: toastKind === "success" ? "Action completed" : toastKind === "error" ? "Action needs attention" : "Payment update", message, kind: toastKind });
+    }
   };
 
   useEffect(() => {
