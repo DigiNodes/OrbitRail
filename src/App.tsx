@@ -469,163 +469,157 @@ export default function App() {
   const disabled = !ready || busy !== null;
 
   return (
-    <main className="shell">
-      <header className="hero">
-        <div className="eyebrow">DIG NODES · STELLAR TESTNET</div>
-        <h1>OrbitRail <span>Policy Harness</span></h1>
-        <p>
-          Prove that a Stellar smart account can authorize a token transfer
-          under an on-chain spending limit through an MPP pull-mode charge.
-        </p>
-        <div className="status-line">
-          <span className="status-dot" />
-          Testnet only · XLM SAC · v0.8.0 smart-account build
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="#overview" aria-label="OrbitRail home">
+          <span className="brand-mark">◎</span>
+          <span className="brand-name">Orbit<span>Rail</span></span>
+        </a>
+        <div className="sidebar-caption">WORKSPACE</div>
+        <nav className="side-nav" aria-label="Main navigation">
+          <a className="nav-link active" href="#overview"><span>⌂</span> Overview</a>
+          <a className="nav-link" href="#how-it-works"><span>◇</span> How it works</a>
+          <a className="nav-link" href="#policy"><span>◈</span> Policy</a>
+          <a className="nav-link" href="#activity"><span>≋</span> Activity</a>
+        </nav>
+        <div className="sidebar-bottom">
+          <span className="network-indicator"><i /> STELLAR TESTNET</span>
+          <p>Programmable Payments.<br/>Protected by Policy.</p>
+          <a href="https://github.com/DigiNodes/OrbitRail">View source ↗</a>
         </div>
-      </header>
+      </aside>
 
-      <section className="notice">
-        <strong>Experimental software.</strong> Smart Account Kit and this harness
-        are not independently audited as an integration. Use only disposable
-        Testnet wallets and assets. Never enter a seed phrase or secret key here.
-      </section>
+      <main className="workspace" id="overview">
+        <header className="topbar">
+          <div><span className="eyebrow">DIG NODES / STELLAR</span><h1>Payment workspace</h1></div>
+          <div className="topbar-status"><i /> Testnet environment</div>
+        </header>
 
-      <section className="panel">
-        <div className="section-heading">
-          <div><span className="step">01</span><h2>Smart account</h2></div>
-          <span className={wallet ? "pill good" : "pill"}>{wallet ? "Connected" : "Not connected"}</span>
-        </div>
-        {wallet ? (
-          <>
-            <label>Contract account</label>
-            <code className="address">{wallet.contractId}</code>
-            <div className="actions">
-              <button disabled={disabled} onClick={fundWallet}>Fund from Friendbot</button>
-              <button className="quiet" disabled={disabled} onClick={disconnectWallet}>Disconnect</button>
-            </div>
-          </>
-        ) : (
-          <div className="actions">
-            <button disabled={disabled} onClick={createWallet}>Create Testnet wallet with passkey</button>
-            <button className="quiet" disabled={disabled} onClick={connectWallet}>Connect existing passkey wallet</button>
+        <section className="welcome-row">
+          <div>
+            <p className="eyebrow">SMART ACCOUNT PAYMENT CONTROL</p>
+            <h2>Authorize with confidence.</h2>
+            <p>Passkey-authorized XLM payments governed by an on-chain spending policy.</p>
           </div>
-        )}
-      </section>
+          <div className="welcome-chip"><span>◉</span> OrbitRail <b>v0.8.0</b></div>
+        </section>
 
-      <section className="panel">
-        <div className="section-heading">
-          <div><span className="step">02</span><h2>On-chain spending policy</h2></div>
-          <span className={policyRuleId !== null ? "pill good" : "pill"}>{policyRuleId !== null ? `Rule #${policyRuleId}` : "Not configured"}</span>
-        </div>
-        <p className="muted">
-          Creates a <code>CallContract(XLM SAC)</code> context rule using the
-          wallet's existing Default-rule signers and the published v0.8.0
-          spending-limit policy.
-        </p>
-        <label htmlFor="limit">Maximum XLM per ~24-hour period</label>
-        <input id="limit" type="number" min="0.1" max="1000" step="0.1" value={limitXlm}
-          onChange={(event) => setLimitXlm(event.target.value)} disabled={disabled || policyRuleId !== null} />
-        <div className="actions">
-          <button disabled={disabled || !wallet || policyRuleId !== null} onClick={configureSpendingLimit}>
-            Configure token-scoped limit
-          </button>
-        </div>
-        <p className="footnote">
-          Policy contract: <code>{TESTNET.spendingLimitPolicy}</code>
-        </p>
-      </section>
-
-      <section className="panel">
-        <div className="section-heading">
-          <div><span className="step">03</span><h2>Authorization tests</h2></div>
-          <span className={policyRuleId !== null ? "pill good" : "pill"}>{policyRuleId !== null ? "Ready" : "Waiting for policy"}</span>
-        </div>
-        <label htmlFor="recipient">Recipient Testnet G-address</label>
-        <input id="recipient" spellCheck={false} placeholder="G..." value={recipient}
-          onChange={(event) => setRecipient(event.target.value)} disabled={disabled} />
-        <div className="test-grid">
-          <div className="test-card">
-            <span className="test-label">Expected allow</span>
-            <strong>0.5 XLM</strong>
-            <p>Should settle while the spending limit has sufficient remaining allowance.</p>
-            <button disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("within")}>Run allowed transfer</button>
-          </div>
-          <div className="test-card">
-            <span className="test-label">Expected reject</span>
-            <strong>{(Number(limitXlm) + 0.5).toFixed(2)} XLM</strong>
-            <p>Exceeds the configured period limit even before accounting for prior test transfers.</p>
-            <button className="danger" disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("over")}>Run over-limit test</button>
-            <button className="quiet" disabled={disabled || !wallet || !policyRuleId} onClick={diagnoseOverLimit}>Inspect over-limit diagnostics</button>
-          </div>
-        </div>
-        <p className="footnote">
-          A rejection counts as a passing policy test only when the returned
-          error identifies <code>SpendingLimitExceeded</code>. Other failures are
-          not evidence of policy enforcement.
-        </p>
-      </section>
-
-      <section className="panel">
-        <div className="section-heading">
-          <div><span className="step">04</span><h2>MPP sponsored pull-mode</h2></div>
-          <span className={policyRuleId !== null ? "pill good" : "pill"}>
-            {policyRuleId !== null ? "Client ready" : "Waiting for policy"}
-          </span>
-        </div>
-        <p className="muted">
-          Requests the server's 0.5 XLM challenge, signs the exact XLM SAC
-          authorization entry with the connected passkey, and submits the
-          sponsored pull-mode credential.
-        </p>
-        <label htmlFor="mpp-endpoint">MPP resource endpoint</label>
-        <input
-          id="mpp-endpoint"
-          type="url"
-          spellCheck={false}
-          placeholder="https://your-mpp-server.vercel.app/api/charge"
-          value={mppEndpoint}
-          onChange={(event) => setMppEndpoint(event.target.value)}
-          disabled={disabled}
-        />
-        <div className="actions">
-          <button
-            disabled={disabled || !wallet || policyRuleId === null || !mppEndpoint.trim()}
-            onClick={runMppCharge}
-          >
-            Run sponsored 0.5 XLM MPP charge
-          </button>
-        </div>
-        <p className="footnote">
-          The endpoint must be the separate MPP resource server, not the
-          Cloudflare relayer URL. A passing result requires both HTTP success
-          and a payment receipt.
-        </p>
-      </section>
-
-      <section className="panel">
-        <div className="section-heading"><h2>Test results</h2></div>
-        {outcomes.length === 0 ? <p className="muted">No tests run yet.</p> : (
-          <div className="results">
-            {outcomes.map((outcome, index) => (
-              <article className="result" key={`${outcome.name}-${index}`}>
-                <div><strong>{outcome.name}</strong><span className={outcome.status === "PASS" ? "result-pass" : "result-fail"}>{outcome.status}</span></div>
-                <p>{outcome.detail}</p>
+        <div className="dashboard-grid">
+          <div className="primary-column">
+            <section className="stats-grid" aria-label="Account summary">
+              <article className="stat-card">
+                <span className="stat-label">SMART ACCOUNT</span>
+                <strong>{wallet ? "Connected" : "Not connected"}</strong>
+                <small>{wallet ? "Passkey session restored" : "Connect or create a wallet"}</small>
+                <span className={wallet ? "stat-icon positive" : "stat-icon"}>◉</span>
               </article>
-            ))}
+              <article className="stat-card">
+                <span className="stat-label">SPENDING POLICY</span>
+                <strong>{limitXlm} XLM</strong>
+                <small>Per ~24-hour policy window</small>
+                <span className="stat-icon">◈</span>
+              </article>
+              <article className="stat-card">
+                <span className="stat-label">POLICY STATUS</span>
+                <strong>{policyRuleId !== null ? "Enforced" : "Not configured"}</strong>
+                <small>{policyRuleId !== null ? `Token rule #${policyRuleId}` : "Waiting for policy setup"}</small>
+                <span className={policyRuleId !== null ? "stat-icon positive" : "stat-icon"}>盾</span>
+              </article>
+            </section>
+
+            <section className="panel" id="account">
+              <div className="section-heading">
+                <div><span className="step">01</span><div><h2>Smart account</h2><p className="panel-subtitle">Your passkey-controlled Stellar identity</p></div></div>
+                <span className={wallet ? "pill good" : "pill"}>{wallet ? "Connected" : "Not connected"}</span>
+              </div>
+              {wallet ? <>
+                <label>Contract account</label>
+                <code className="address">{wallet.contractId}</code>
+                <div className="actions">
+                  <button disabled={disabled} onClick={fundWallet}>Fund from Friendbot</button>
+                  <button className="quiet" disabled={disabled} onClick={disconnectWallet}>Disconnect</button>
+                </div>
+              </> : <div className="actions">
+                <button disabled={disabled} onClick={createWallet}>Create Testnet wallet</button>
+                <button className="quiet" disabled={disabled} onClick={connectWallet}>Connect existing passkey</button>
+              </div>}
+            </section>
+
+            <section className="panel" id="policy">
+              <div className="section-heading">
+                <div><span className="step">02</span><div><h2>On-chain spending policy</h2><p className="panel-subtitle">Limit authorization at the Soroban policy layer</p></div></div>
+                <span className={policyRuleId !== null ? "pill good" : "pill"}>{policyRuleId !== null ? `Rule #${policyRuleId}` : "Not configured"}</span>
+              </div>
+              <p className="muted">Creates a <code>CallContract(XLM SAC)</code> context rule using the wallet's existing Default-rule signers and the published v0.8.0 spending-limit policy.</p>
+              <label htmlFor="limit">Maximum XLM per ~24-hour period</label>
+              <input id="limit" type="number" min="0.1" max="1000" step="0.1" value={limitXlm} onChange={(event) => setLimitXlm(event.target.value)} disabled={disabled || policyRuleId !== null} />
+              <div className="actions"><button disabled={disabled || !wallet || policyRuleId !== null} onClick={configureSpendingLimit}>Configure token-scoped limit</button></div>
+              <p className="footnote">Policy contract: <code>{TESTNET.spendingLimitPolicy}</code></p>
+            </section>
+
+            <section className="panel" id="payment">
+              <div className="section-heading">
+                <div><span className="step">03</span><div><h2>Payment authorization</h2><p className="panel-subtitle">Run policy checks or request an MPP pull payment</p></div></div>
+                <span className={policyRuleId !== null ? "pill good" : "pill"}>{policyRuleId !== null ? "Policy linked" : "Setup required"}</span>
+              </div>
+              <label htmlFor="recipient">Recipient Testnet G-address</label>
+              <input id="recipient" spellCheck={false} placeholder="G..." value={recipient} onChange={(event) => setRecipient(event.target.value)} disabled={disabled} />
+              <div className="test-grid">
+                <div className="test-card">
+                  <span className="test-label">EXPECTED ALLOW</span><strong>0.5 XLM</strong>
+                  <p>Direct transfer should pass when sufficient policy allowance remains.</p>
+                  <button disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("within")}>Run allowed transfer</button>
+                </div>
+                <div className="test-card">
+                  <span className="test-label">EXPECTED REJECT</span><strong>{(Number(limitXlm) + 0.5).toFixed(2)} XLM</strong>
+                  <p>Exceeds the configured period limit.</p>
+                  <button className="danger" disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("over")}>Run over-limit test</button>
+                  <button className="quiet" disabled={disabled || !wallet || !policyRuleId} onClick={diagnoseOverLimit}>Inspect diagnostics</button>
+                </div>
+              </div>
+              <p className="footnote">A rejection counts as a passing policy test only when the returned error identifies <code>SpendingLimitExceeded</code>.</p>
+              <div className="subsection-divider" />
+              <h3>MPP sponsored pull-mode</h3>
+              <p className="muted">Request the resource challenge and authorize its XLM SAC authorization entry with the connected passkey.</p>
+              <label htmlFor="mpp-endpoint">MPP resource endpoint</label>
+              <input id="mpp-endpoint" type="url" spellCheck={false} placeholder="https://your-mpp-server.example/api/charge" value={mppEndpoint} onChange={(event) => setMppEndpoint(event.target.value)} disabled={disabled} />
+              <div className="actions"><button disabled={disabled || !wallet || policyRuleId === null || !mppEndpoint.trim()} onClick={runMppCharge}>Run sponsored 0.5 XLM MPP charge</button></div>
+              <p className="footnote">A passing result requires HTTP success and a payment receipt. Signed XDR alone is not proof of settlement.</p>
+            </section>
+
+            <section className="panel how-panel" id="how-it-works">
+              <div className="section-heading"><div><span className="step">04</span><div><h2>How OrbitRail works</h2><p className="panel-subtitle">From passkey authorization to policy-aware payment</p></div></div></div>
+              <div className="flow-grid">
+                <article><span className="flow-number">01</span><div className="flow-icon">◉</div><h3>Connect account</h3><p>Restore or create a Stellar smart account protected by a browser passkey.</p><span className="flow-state done">IMPLEMENTED</span></article>
+                <article><span className="flow-number">02</span><div className="flow-icon">◈</div><h3>Set spending policy</h3><p>Attach a token-scoped Soroban policy with an explicit XLM limit and time window.</p><span className="flow-state done">TESTNET DEMONSTRATED</span></article>
+                <article><span className="flow-number">03</span><div className="flow-icon">⌁</div><h3>Authorize payment</h3><p>Receive an MPP challenge and sign the requested authorization with the passkey.</p><span className="flow-state progress">CLIENT FLOW IMPLEMENTED</span></article>
+                <article><span className="flow-number">04</span><div className="flow-icon">✓</div><h3>Verify and settle</h3><p>The resource verifies authorization and settles the payment with sponsored fees.</p><span className="flow-state pending">FINAL VALIDATION PENDING</span></article>
+              </div>
+            </section>
+
+            <section className="notice">
+              <strong>Experimental Testnet software.</strong> This integration is not independently audited. Use disposable Testnet wallets and assets only. Never enter a seed phrase or secret key here.
+            </section>
           </div>
-        )}
-      </section>
 
-      <section className="panel log-panel">
-        <div className="section-heading"><h2>Activity log</h2><span className="muted">{busy ?? (ready ? "Idle" : "Initializing…")}</span></div>
-        {logs.length === 0 ? <p className="muted">Waiting for activity.</p> : logs.map((entry) => (
-          <p className={`log ${entry.kind}`} key={entry.id}>{entry.message}</p>
-        ))}
-      </section>
+          <aside className="activity-column">
+            <section className="panel results-panel">
+              <div className="section-heading"><div><h2>Test results</h2><p className="panel-subtitle">Latest verification outcomes</p></div><span className="pill">{outcomes.length} runs</span></div>
+              {outcomes.length === 0 ? <p className="muted empty-state">No tests run yet. Results will appear here.</p> : <div className="results">{outcomes.map((outcome, index) => <article className="result" key={`${outcome.name}-${index}`}><div><strong>{outcome.name}</strong><span className={outcome.status === "PASS" ? "result-pass" : "result-fail"}>{outcome.status}</span></div><p>{outcome.detail}</p></article>)}</div>}
+            </section>
 
-      <footer>
-        <span>OrbitRail · Intelligence at the authorization boundary</span>
-        <span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span>
-      </footer>
-    </main>
+            <section className="panel log-panel" id="activity">
+              <div className="section-heading"><div><h2>Activity log</h2><p className="panel-subtitle">Live session events</p></div><span className="live-indicator"><i /> LIVE</span></div>
+              <div className="log-stream" aria-live="polite">
+                {logs.length === 0 ? <p className="muted empty-state">Waiting for activity…</p> : logs.map((entry) => <div className={`log-entry ${entry.kind}`} key={entry.id}><span className="log-marker" /><div><time>{new Date(entry.id).toLocaleTimeString()}</time><p>{entry.message}</p></div></div>)}
+              </div>
+              <div className="log-footer">{busy ?? (ready ? "Idle · listening for actions" : "Initializing session…")}</div>
+            </section>
+          </aside>
+        </div>
+
+        <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span></footer>
+      </main>
+    </div>
   );
 }
