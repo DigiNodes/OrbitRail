@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, AlertCircle, CheckCircle2, CircleDollarSign, FileText, Gauge, House, Info, LoaderCircle, Orbit, ShieldCheck, Wallet, Workflow } from "lucide-react";
+import { Activity, AlertCircle, CheckCircle2, CircleDollarSign, ExternalLink, FileText, Gauge, House, Info, LoaderCircle, Orbit, ShieldCheck, Wallet, Workflow, X } from "lucide-react";
 import {
   Account,
   Address,
@@ -515,7 +515,7 @@ export default function App() {
         <div className="sidebar-bottom">
           <span className="network-indicator"><i /> STELLAR TESTNET</span>
           <p>Programmable Payments.<br/>Protected by Policy.</p>
-          <a href="https://github.com/DigiNodes/OrbitRail">View source ↗</a>
+          <a href="https://github.com/DigiNodes/OrbitRail">View source <ExternalLink size={12}/></a>
         </div>
       </aside>
 
@@ -531,7 +531,7 @@ export default function App() {
             <h2>Authorize with confidence.</h2>
             <p>Passkey-authorized XLM payments governed by an on-chain spending policy.</p>
           </div>
-          <div className="welcome-chip"><span>◉</span> OrbitRail <b>v0.8.0</b></div>
+          <div className="welcome-chip"><Orbit size={14} /> OrbitRail <b>v0.8.0</b></div>
         </section>
 
         <div className="dashboard-grid">
@@ -567,7 +567,7 @@ export default function App() {
                 <code className="address">{wallet.contractId}</code>
                 <div className="actions">
                   <button disabled={disabled} onClick={fundWallet}>{busy === "Requesting Testnet funding…" && <LoaderCircle className="spinner" size={14} />} Fund from Friendbot</button>
-                  <button className="quiet" disabled={disabled} onClick={disconnectWallet}>Disconnect</button>
+                  <button className="quiet" disabled={disabled} onClick={disconnectWallet}>{busy === "Disconnecting wallet…" && <LoaderCircle className="spinner" size={14} />} Disconnect</button>
                 </div>
               </> : <div className="actions">
                 <button disabled={disabled} onClick={createWallet}>{busy === "Creating passkey wallet…" && <LoaderCircle className="spinner" size={14} />} Create Testnet wallet</button>
@@ -648,7 +648,7 @@ export default function App() {
           </aside>
         </div>
 
-        {toast && <div className={`toast toast-${toast.kind}`} role="status" aria-live="polite" key={toast.id}><span className="toast-icon">{toast.kind === "success" ? <CheckCircle2 size={19}/> : toast.kind === "error" ? <AlertCircle size={19}/> : <Info size={19}/>}</span><span><strong>{toast.title}</strong><small>{toast.message}</small></span><button className="toast-close" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button></div>}
+        {toast && <div className={`toast toast-${toast.kind}`} role="status" aria-live="polite" key={toast.id}><span className="toast-icon">{toast.kind === "success" ? <CheckCircle2 size={19}/> : toast.kind === "error" ? <AlertCircle size={19}/> : <Info size={19}/>}</span><span><strong>{toast.title}</strong><small>{toast.message}</small></span><button className="toast-close" aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={16}/></button></div>}
         <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span></footer>
       </main>
     </div>
