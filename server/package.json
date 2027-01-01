@@ -11,7 +11,8 @@
     "start": "node scripts/verify-stellar-mpp-patch.mjs && node dist/src/railway.js",
     "verify:patch": "node scripts/verify-stellar-mpp-patch.mjs",
     "test:challenge": "node --experimental-strip-types --test tests/server-challenge.test.mjs",
-    "test:store": "node --experimental-strip-types --test tests/store.test.mjs"
+    "test:store": "node --experimental-strip-types --test tests/store.test.mjs",
+    "test:protocol30-rpc": "node --experimental-strip-types --test tests/protocol30-rpc.test.mjs"
   },
   "dependencies": {
     "@stellar/mpp": "0.7.1",
