@@ -490,10 +490,17 @@ export default function App() {
   async function disconnectWallet() {
     const kit = kitRef.current;
     if (!kit) return;
-    await kit.disconnect();
-    setWallet(null);
-    setPolicyRuleId(null);
-    log("Disconnected the local session. The deployed Testnet wallet and passkey are not deleted.");
+    setBusy("Disconnecting wallet…");
+    try {
+      await kit.disconnect();
+      setWallet(null);
+      setPolicyRuleId(null);
+      log("Disconnected the local session. The deployed Testnet wallet and passkey are not deleted.", "success");
+    } catch (error) {
+      log(`Wallet disconnect failed: ${errorMessage(error)}`, "error");
+    } finally {
+      setBusy(null);
+    }
   }
 
   const disabled = !ready || busy !== null;
