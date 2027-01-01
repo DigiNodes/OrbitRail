@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Activity, AlertCircle, CheckCircle2, CircleDollarSign, Clock3, FileText, Gauge, House, Info, Layers, LoaderCircle, Orbit, ShieldCheck, Wallet, Workflow } from "lucide-react";
 import {
   Account,
   Address,
@@ -40,6 +41,7 @@ const DEFAULT_TESTNET_RECIPIENT =
 type WalletState = { contractId: string; credentialId: string };
 type LogEntry = { id: number; message: string; kind: "info" | "success" | "error" };
 type TestOutcome = { name: string; status: "PASS" | "FAIL"; detail: string };
+type ToastMessage = { id: number; title: string; message: string; kind: "success" | "error" | "info" };
 
 const STROOPS_PER_XLM = 10_000_000;
 
@@ -66,7 +68,7 @@ export default function App() {
   const [limitXlm, setLimitXlm] = useState("5");
   const [policyRuleId, setPolicyRuleId] = useState<number | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [outcomes, setOutcomes] = useState<TestOutcome[]>([]);
+  const [outcomes, setOutcomes] = useState<TestOutcome[]>([]);\n  const [toast, setToast] = useState<ToastMessage | null>(null);\n  const [activeSection, setActiveSection] = useState("overview");
 
   const log = (message: string, kind: LogEntry["kind"] = "info") => {
     setLogs((current) => [
@@ -118,7 +120,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function discoverPolicyRule(kit: SmartAccountKit) {
+\n\n  useEffect(() => {\n    if (!toast) return;\n    const timeout = window.setTimeout(() => setToast(null), 5200);\n    return () => window.clearTimeout(timeout);\n  }, [toast]);\n\n  useEffect(() => {\n    const ids = ["overview", "how-it-works", "policy", "activity"];\n    const elements = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];\n    if (!elements.length) return;\n    const observer = new IntersectionObserver((entries) => {\n      const visible = entries.filter((entry) => entry.isIntersecting).sort((x, y) => y.intersectionRatio - x.intersectionRatio)[0];\n      if (visible) setActiveSection(visible.target.id);\n    }, { rootMargin: "-22% 0px -62% 0px", threshold: [0, 0.15, 0.35, 0.6] });\n    elements.forEach((element) => observer.observe(element));\n    return () => observer.disconnect();\n  }, []);\n\n  async function discoverPolicyRule(kit: SmartAccountKit) {
     const rules = await kit.rules.list();
     const rule = rules.find(
       (candidate) =>
@@ -491,7 +493,7 @@ export default function App() {
 
       <main className="workspace" id="overview">
         <header className="topbar">
-          <div><span className="eyebrow">DIG NODES / STELLAR</span><h1>Payment workspace</h1></div>
+          <div><span className="eyebrow">DigiNodes / Stellar</span><h1>Payment workspace</h1></div>
           <div className="topbar-status"><i /> Testnet environment</div>
         </header>
 
@@ -511,19 +513,19 @@ export default function App() {
                 <span className="stat-label">SMART ACCOUNT</span>
                 <strong>{wallet ? "Connected" : "Not connected"}</strong>
                 <small>{wallet ? "Passkey session restored" : "Connect or create a wallet"}</small>
-                <span className={wallet ? "stat-icon positive" : "stat-icon"}>◉</span>
+                <Wallet className={wallet ? "stat-icon positive" : "stat-icon"} size={19} />
               </article>
               <article className="stat-card">
                 <span className="stat-label">SPENDING POLICY</span>
                 <strong>{limitXlm} XLM</strong>
                 <small>Per ~24-hour policy window</small>
-                <span className="stat-icon">◈</span>
+                <Gauge className="stat-icon" size={19} />
               </article>
               <article className="stat-card">
                 <span className="stat-label">POLICY STATUS</span>
                 <strong>{policyRuleId !== null ? "Enforced" : "Not configured"}</strong>
                 <small>{policyRuleId !== null ? `Token rule #${policyRuleId}` : "Waiting for policy setup"}</small>
-                <span className={policyRuleId !== null ? "stat-icon positive" : "stat-icon"}>盾</span>
+                <ShieldCheck className={policyRuleId !== null ? "stat-icon positive" : "stat-icon"} size={19} />
               </article>
             </section>
 
@@ -536,12 +538,12 @@ export default function App() {
                 <label>Contract account</label>
                 <code className="address">{wallet.contractId}</code>
                 <div className="actions">
-                  <button disabled={disabled} onClick={fundWallet}>Fund from Friendbot</button>
+                  <button disabled={disabled} onClick={fundWallet}>{busy === "Requesting Testnet funding…" && <LoaderCircle className="spinner" size={14} />} Fund from Friendbot</button>
                   <button className="quiet" disabled={disabled} onClick={disconnectWallet}>Disconnect</button>
                 </div>
               </> : <div className="actions">
-                <button disabled={disabled} onClick={createWallet}>Create Testnet wallet</button>
-                <button className="quiet" disabled={disabled} onClick={connectWallet}>Connect existing passkey</button>
+                <button disabled={disabled} onClick={createWallet}>{busy === "Creating passkey wallet…" && <LoaderCircle className="spinner" size={14} />} Create Testnet wallet</button>
+                <button className="quiet" disabled={disabled} onClick={connectWallet}>{busy === "Connecting passkey…" && <LoaderCircle className="spinner" size={14} />} Connect existing passkey</button>
               </div>}
             </section>
 
@@ -553,7 +555,7 @@ export default function App() {
               <p className="muted">Creates a <code>CallContract(XLM SAC)</code> context rule using the wallet's existing Default-rule signers and the published v0.8.0 spending-limit policy.</p>
               <label htmlFor="limit">Maximum XLM per ~24-hour period</label>
               <input id="limit" type="number" min="0.1" max="1000" step="0.1" value={limitXlm} onChange={(event) => setLimitXlm(event.target.value)} disabled={disabled || policyRuleId !== null} />
-              <div className="actions"><button disabled={disabled || !wallet || policyRuleId !== null} onClick={configureSpendingLimit}>Configure token-scoped limit</button></div>
+              <div className="actions"><button disabled={disabled || !wallet || policyRuleId !== null} onClick={configureSpendingLimit}>{busy === "Configuring token-scoped policy…" && <LoaderCircle className="spinner" size={14} />} Configure token-scoped limit</button></div>
               <p className="footnote">Policy contract: <code>{TESTNET.spendingLimitPolicy}</code></p>
             </section>
 
@@ -568,13 +570,13 @@ export default function App() {
                 <div className="test-card">
                   <span className="test-label">EXPECTED ALLOW</span><strong>0.5 XLM</strong>
                   <p>Direct transfer should pass when sufficient policy allowance remains.</p>
-                  <button disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("within")}>Run allowed transfer</button>
+                  <button disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("within")}>{busy === "Testing allowed transfer…" && <LoaderCircle className="spinner" size={14} />} Run allowed transfer</button>
                 </div>
                 <div className="test-card">
                   <span className="test-label">EXPECTED REJECT</span><strong>{(Number(limitXlm) + 0.5).toFixed(2)} XLM</strong>
                   <p>Exceeds the configured period limit.</p>
-                  <button className="danger" disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("over")}>Run over-limit test</button>
-                  <button className="quiet" disabled={disabled || !wallet || !policyRuleId} onClick={diagnoseOverLimit}>Inspect diagnostics</button>
+                  <button className="danger" disabled={disabled || !wallet || !policyRuleId} onClick={() => runTransfer("over")}>{busy === "Testing over-limit rejection…" && <LoaderCircle className="spinner" size={14} />} Run over-limit test</button>
+                  <button className="quiet" disabled={disabled || !wallet || !policyRuleId} onClick={diagnoseOverLimit}>{busy === "Inspecting signed authorization diagnostics…" && <LoaderCircle className="spinner" size={14} />} Inspect diagnostics</button>
                 </div>
               </div>
               <p className="footnote">A rejection counts as a passing policy test only when the returned error identifies <code>SpendingLimitExceeded</code>.</p>
@@ -583,17 +585,17 @@ export default function App() {
               <p className="muted">Request the resource challenge and authorize its XLM SAC authorization entry with the connected passkey.</p>
               <label htmlFor="mpp-endpoint">MPP resource endpoint</label>
               <input id="mpp-endpoint" type="url" spellCheck={false} placeholder="https://your-mpp-server.example/api/charge" value={mppEndpoint} onChange={(event) => setMppEndpoint(event.target.value)} disabled={disabled} />
-              <div className="actions"><button disabled={disabled || !wallet || policyRuleId === null || !mppEndpoint.trim()} onClick={runMppCharge}>Run sponsored 0.5 XLM MPP charge</button></div>
+              <div className="actions"><button disabled={disabled || !wallet || policyRuleId === null || !mppEndpoint.trim()} onClick={runMppCharge}>{busy === "Starting sponsored MPP pull-mode charge…" && <LoaderCircle className="spinner" size={14} />} Run sponsored 0.5 XLM MPP charge</button></div>
               <p className="footnote">A passing result requires HTTP success and a payment receipt. Signed XDR alone is not proof of settlement.</p>
             </section>
 
             <section className="panel how-panel" id="how-it-works">
               <div className="section-heading"><div><span className="step">04</span><div><h2>How OrbitRail works</h2><p className="panel-subtitle">From passkey authorization to policy-aware payment</p></div></div></div>
               <div className="flow-grid">
-                <article><span className="flow-number">01</span><div className="flow-icon">◉</div><h3>Connect account</h3><p>Restore or create a Stellar smart account protected by a browser passkey.</p><span className="flow-state done">IMPLEMENTED</span></article>
-                <article><span className="flow-number">02</span><div className="flow-icon">◈</div><h3>Set spending policy</h3><p>Attach a token-scoped Soroban policy with an explicit XLM limit and time window.</p><span className="flow-state done">TESTNET DEMONSTRATED</span></article>
-                <article><span className="flow-number">03</span><div className="flow-icon">⌁</div><h3>Authorize payment</h3><p>Receive an MPP challenge and sign the requested authorization with the passkey.</p><span className="flow-state progress">CLIENT FLOW IMPLEMENTED</span></article>
-                <article><span className="flow-number">04</span><div className="flow-icon">✓</div><h3>Verify and settle</h3><p>The resource verifies authorization and settles the payment with sponsored fees.</p><span className="flow-state pending">FINAL VALIDATION PENDING</span></article>
+                <article><span className="flow-number">01</span><div className="flow-icon"><Wallet size={18}/></div><h3>Connect account</h3><p>Restore or create a Stellar smart account protected by a browser passkey.</p><span className="flow-state done">IMPLEMENTED</span></article>
+                <article><span className="flow-number">02</span><div className="flow-icon"><ShieldCheck size={18}/></div><h3>Set spending policy</h3><p>Attach a token-scoped Soroban policy with an explicit XLM limit and time window.</p><span className="flow-state done">TESTNET DEMONSTRATED</span></article>
+                <article><span className="flow-number">03</span><div className="flow-icon"><FileText size={18}/></div><h3>Authorize payment</h3><p>Receive an MPP challenge and sign the requested authorization with the passkey.</p><span className="flow-state progress">CLIENT FLOW IMPLEMENTED</span></article>
+                <article><span className="flow-number">04</span><div className="flow-icon"><CircleDollarSign size={18}/></div><h3>Verify and settle</h3><p>The resource verifies authorization and settles the payment with sponsored fees.</p><span className="flow-state pending">FINAL VALIDATION PENDING</span></article>
               </div>
             </section>
 
@@ -618,7 +620,7 @@ export default function App() {
           </aside>
         </div>
 
-        <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span></footer>
+        {toast && <div className={`toast toast-${toast.kind}`} role="status" aria-live="polite" key={toast.id}><span className="toast-icon">{toast.kind === "success" ? <CheckCircle2 size={19}/> : toast.kind === "error" ? <AlertCircle size={19}/> : <Info size={19}/>}</span><span><strong>{toast.title}</strong><small>{toast.message}</small></span><button className="toast-close" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button></div>}\n        <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span></footer>
       </main>
     </div>
   );
