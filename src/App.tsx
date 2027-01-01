@@ -68,7 +68,9 @@ export default function App() {
   const [limitXlm, setLimitXlm] = useState("5");
   const [policyRuleId, setPolicyRuleId] = useState<number | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [outcomes, setOutcomes] = useState<TestOutcome[]>([]);\n  const [toast, setToast] = useState<ToastMessage | null>(null);\n  const [activeSection, setActiveSection] = useState("overview");
+  const [outcomes, setOutcomes] = useState<TestOutcome[]>([]);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [activeSection, setActiveSection] = useState("overview");
 
   const log = (message: string, kind: LogEntry["kind"] = "info") => {
     setLogs((current) => [
@@ -120,7 +122,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-\n\n  useEffect(() => {\n    if (!toast) return;\n    const timeout = window.setTimeout(() => setToast(null), 5200);\n    return () => window.clearTimeout(timeout);\n  }, [toast]);\n\n  useEffect(() => {\n    const ids = ["overview", "how-it-works", "policy", "activity"];\n    const elements = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];\n    if (!elements.length) return;\n    const observer = new IntersectionObserver((entries) => {\n      const visible = entries.filter((entry) => entry.isIntersecting).sort((x, y) => y.intersectionRatio - x.intersectionRatio)[0];\n      if (visible) setActiveSection(visible.target.id);\n    }, { rootMargin: "-22% 0px -62% 0px", threshold: [0, 0.15, 0.35, 0.6] });\n    elements.forEach((element) => observer.observe(element));\n    return () => observer.disconnect();\n  }, []);\n\n  async function discoverPolicyRule(kit: SmartAccountKit) {
+
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), 5200);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
+
+  useEffect(() => {
+    const ids = ["overview", "how-it-works", "policy", "activity"];
+    const elements = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    if (!elements.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((x, y) => y.intersectionRatio - x.intersectionRatio)[0];
+      if (visible) setActiveSection(visible.target.id);
+    }, { rootMargin: "-22% 0px -62% 0px", threshold: [0, 0.15, 0.35, 0.6] });
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+
+  async function discoverPolicyRule(kit: SmartAccountKit) {
     const rules = await kit.rules.list();
     const rule = rules.find(
       (candidate) =>
@@ -474,15 +496,15 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#overview" aria-label="OrbitRail home">
-          <span className="brand-mark">◎</span>
+          <span className="brand-mark"><Orbit size={25} strokeWidth={1.8} /></span>
           <span className="brand-name">Orbit<span>Rail</span></span>
         </a>
         <div className="sidebar-caption">WORKSPACE</div>
         <nav className="side-nav" aria-label="Main navigation">
-          <a className="nav-link active" href="#overview"><span>⌂</span> Overview</a>
-          <a className="nav-link" href="#how-it-works"><span>◇</span> How it works</a>
-          <a className="nav-link" href="#policy"><span>◈</span> Policy</a>
-          <a className="nav-link" href="#activity"><span>≋</span> Activity</a>
+          <a className={`nav-link ${activeSection === "overview" ? "active" : ""}`} href="#overview"><House size={16} /> Overview</a>
+          <a className={`nav-link ${activeSection === "how-it-works" ? "active" : ""}`} href="#how-it-works"><Workflow size={16} /> How it works</a>
+          <a className={`nav-link ${activeSection === "policy" ? "active" : ""}`} href="#policy"><ShieldCheck size={16} /> Policy</a>
+          <a className={`nav-link ${activeSection === "activity" ? "active" : ""}`} href="#activity"><Activity size={16} /> Activity</a>
         </nav>
         <div className="sidebar-bottom">
           <span className="network-indicator"><i /> STELLAR TESTNET</span>
@@ -620,7 +642,8 @@ export default function App() {
           </aside>
         </div>
 
-        {toast && <div className={`toast toast-${toast.kind}`} role="status" aria-live="polite" key={toast.id}><span className="toast-icon">{toast.kind === "success" ? <CheckCircle2 size={19}/> : toast.kind === "error" ? <AlertCircle size={19}/> : <Info size={19}/>}</span><span><strong>{toast.title}</strong><small>{toast.message}</small></span><button className="toast-close" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button></div>}\n        <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span></footer>
+        {toast && <div className={`toast toast-${toast.kind}`} role="status" aria-live="polite" key={toast.id}><span className="toast-icon">{toast.kind === "success" ? <CheckCircle2 size={19}/> : toast.kind === "error" ? <AlertCircle size={19}/> : <Info size={19}/>}</span><span><strong>{toast.title}</strong><small>{toast.message}</small></span><button className="toast-close" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button></div>}
+        <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span></footer>
       </main>
     </div>
   );
