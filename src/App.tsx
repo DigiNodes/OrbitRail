@@ -522,7 +522,7 @@ export default function App() {
         <div className="sidebar-bottom">
           <span className="network-indicator"><i /> STELLAR TESTNET</span>
           <p>Programmable Payments.<br/>Protected by Policy.</p>
-          <a href="https://github.com/DigiNodes/OrbitRail">View source <ExternalLink size={12}/></a>
+          <a href="https://github.com/DigiNodes/OrbitRail" target="_blank" rel="noopener noreferrer">View source <ExternalLink size={12}/></a>
         </div>
       </aside>
 
@@ -554,7 +554,7 @@ export default function App() {
                 <span className="stat-label">SPENDING POLICY</span>
                 <strong>{limitXlm} XLM</strong>
                 <small>Per ~24-hour policy window</small>
-                <Gauge className="stat-icon" size={19} />
+                <Gauge className="stat-icon policy-stat-icon" size={21} strokeWidth={2.4} aria-hidden="true" />
               </article>
               <article className="stat-card">
                 <span className="stat-label">POLICY STATUS</span>
@@ -656,7 +656,7 @@ export default function App() {
         </div>
 
         {toast && <div className={`toast toast-${toast.kind}`} role="status" aria-live="polite" key={toast.id}><span className="toast-icon">{toast.kind === "success" ? <CheckCircle2 size={19}/> : toast.kind === "error" ? <AlertCircle size={19}/> : <Info size={19}/>}</span><span><strong>{toast.title}</strong><small>{toast.message}</small></span><button className="toast-close" aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={16}/></button></div>}
-        <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail">Source</a> · <a href="https://github.com/stellar/smart-account-kit">Smart Account Kit</a></span></footer>
+        <footer className="workspace-footer"><span>OrbitRail · Programmable Payments. Protected by Policy.</span><span><a href="https://github.com/DigiNodes/OrbitRail" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/stellar/smart-account-kit" target="_blank" rel="noopener noreferrer">Smart Account Kit</a></span></footer>
       </main>
     </div>
   );
